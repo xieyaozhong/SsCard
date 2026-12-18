@@ -52,7 +52,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .brand small { font-size: 11px; color: var(--dim); letter-spacing: 3px; }
 .logo {
   width: 30px; height: 30px; image-rendering: pixelated;
-  background: url("../icons/icon-192.png") center/cover;
+  background: url("../icons/sscard-192.png") center/cover;
 }
 
 .btn {

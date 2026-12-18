@@ -2,7 +2,7 @@
 // - EfficientNet-Lite2：ImageNet 1000 類細分類
 // - EfficientDet-Lite0：COCO 80 類物件偵測，用來找出主角、校正分類
 // - BlazeFace：臉部偵測，用來判斷人物卡
-import { LABELS_ZH, LABELS_EN } from "./labels.js?v=10";
+import { LABELS_ZH, LABELS_EN } from "./labels.js?v=11";
 
 const MP_VER = "0.10.21";
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;

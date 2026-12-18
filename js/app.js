@@ -1,11 +1,11 @@
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=10";
-import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=10";
-import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards, mulberry32, nextRarity, makeStats } from "./cardgen.js?v=10";
-import { SPECIALS, SPECIAL_KINDS, SETS, checkSpecials, makeSpecialCard, collectionStats, setProgress, luckyOf } from "./specials.js?v=10";
-import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText, catOfKey } from "./dex.js?v=10";
-import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=10";
-import { renderCard, loadImage } from "./render.js?v=10";
-import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=10";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=11";
+import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=11";
+import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards, mulberry32, nextRarity, makeStats } from "./cardgen.js?v=11";
+import { SPECIALS, SPECIAL_KINDS, SETS, checkSpecials, makeSpecialCard, collectionStats, setProgress, luckyOf } from "./specials.js?v=11";
+import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText, catOfKey } from "./dex.js?v=11";
+import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=11";
+import { renderCard, loadImage } from "./render.js?v=11";
+import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=11";
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));

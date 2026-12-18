@@ -1,6 +1,6 @@
 // 特殊卡：現象、色彩、時光、成就、節日、組合
-import { STAT_RANGES, mulberry32, CATS, ELEMENTS } from "./cardgen.js?v=10";
-import { SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=10";
+import { STAT_RANGES, mulberry32, CATS, ELEMENTS } from "./cardgen.js?v=11";
+import { SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=11";
 
 const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;

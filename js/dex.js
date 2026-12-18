@@ -1,6 +1,6 @@
 // 編號圖鑑：1080 種物種的編號、英文名與圖鑑說明
-import { SPECIES_KEYS, categoryOf, zhName, COCO_LIST } from "./ai.js?v=10";
-import { LABELS_EN } from "./labels.js?v=10";
+import { SPECIES_KEYS, categoryOf, zhName, COCO_LIST } from "./ai.js?v=11";
+import { LABELS_EN } from "./labels.js?v=11";
 
 export const DEX_CAT_ORDER = ["mammal", "dog", "cat", "bird", "fish", "sea", "amphib", "reptile", "bug", "plant", "food", "scene", "person", "vehicle", "building", "music", "wear", "tech", "sport", "item"];
 export const catOfKey = k => (k === "p" ? "person" : categoryOf(+k));
