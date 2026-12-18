@@ -1,5 +1,5 @@
 // 由辨識結果與影像分析產生：名字、稀有度、屬性、數值、說明
-import { colorName } from "./pixel.js?v=3";
+import { colorName } from "./pixel.js?v=4";
 
 export const RARITIES = [
   { id: "N", zh: "普通", stars: 1, color: "#a7adb7" },

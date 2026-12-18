@@ -1,8 +1,8 @@
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage } from "./pixel.js?v=3";
-import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=3";
-import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards } from "./cardgen.js?v=3";
-import { renderCard } from "./render.js?v=3";
-import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=3";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage } from "./pixel.js?v=4";
+import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=4";
+import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards } from "./cardgen.js?v=4";
+import { renderCard } from "./render.js?v=4";
+import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=4";
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -192,10 +192,15 @@ $("fileInput").onchange = async e => {
   if (!file) return;
   const url = URL.createObjectURL(file);
   try {
-    const im = new Image();
-    im.src = url;
-    await im.decode();
-    await capture(im, im.naturalWidth, im.naturalHeight, false);
+    let src, w, h;
+    try {
+      src = await createImageBitmap(file);
+      w = src.width; h = src.height;
+    } catch {
+      src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+      w = src.naturalWidth; h = src.naturalHeight;
+    }
+    await capture(src, w, h, false);
   } catch (err) {
     console.warn(err);
     toast("這張圖片讀不出來，換一張試試");
