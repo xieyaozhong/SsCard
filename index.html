@@ -13,7 +13,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <div class="app">
@@ -115,7 +115,7 @@
       </div>
       <div class="tabs">
         <button class="tab on" data-tab="cards">全部卡片</button>
-        <button class="tab" data-tab="species">物種圖鑑</button>
+        <button class="tab" data-tab="species">編號圖鑑</button>
         <button class="tab" data-tab="special">特殊卡</button>
       </div>
       <section id="tabCards">
@@ -128,10 +128,18 @@
         <p id="dexEmpty" class="dex-empty hidden">還沒有卡片，快去拍第一張吧！</p>
       </section>
       <section id="tabSpecies" class="hidden">
-        <p class="hint">同一種東西拍到 3 張相同稀有度，就能合成更高稀有度的卡。</p>
-        <div id="catChips" class="chips wrap"></div>
-        <div id="speciesGrid" class="dex-grid"></div>
-        <p id="speciesEmpty" class="dex-empty hidden">還沒有發現任何物種。</p>
+        <div class="dex-tools">
+          <input id="dexSearch" type="search" placeholder="搜尋名稱或編號" autocomplete="off">
+          <select id="dexCatSel"></select>
+        </div>
+        <div class="dex-tools">
+          <div id="dexFilter" class="chips"></div>
+          <button id="btnHints" class="toggle sm" aria-pressed="false" title="顯示未發現的名稱"><i></i></button>
+          <span class="tool-label">提示</span>
+        </div>
+        <p id="dexCount2" class="hint"></p>
+        <div id="speciesGrid" class="dex-grid entries"></div>
+        <p id="speciesEmpty" class="dex-empty hidden">沒有符合的圖鑑。</p>
       </section>
       <section id="tabSpecial" class="hidden">
         <p class="hint">特殊卡會在符合條件時額外獲得：特別的拍攝情境、收集成就，或節日當天拍照。另外每張卡都有 5% 機率變成 ✦異色卡。</p>
@@ -140,20 +148,31 @@
     </div>
   </div>
 
-  <!-- 單一物種 -->
+  <!-- 圖鑑頁 -->
   <div id="speciesView" class="overlay hidden" role="dialog" aria-modal="true">
-    <div class="dex">
+    <div class="dex entry">
       <header class="dex-head">
-        <h2 id="spTitle"></h2>
+        <div class="entry-nav">
+          <button id="btnEntryPrev" class="btn" aria-label="上一個">◀</button>
+          <b id="entryNo"></b>
+          <button id="btnEntryNext" class="btn" aria-label="下一個">▶</button>
+        </div>
         <button id="btnSpClose" class="btn">返回</button>
       </header>
-      <p id="spSub" class="sp-sub"></p>
+      <h2 id="spTitle" class="entry-title"></h2>
+      <div class="entry-top">
+        <div id="entryArt" class="entry-art"></div>
+        <dl id="entryMeta" class="entry-meta"></dl>
+      </div>
+      <p id="entryText" class="entry-text"></p>
+      <div id="entryRar" class="entry-rar"></div>
       <div id="fuseBox" class="fuse-box"></div>
+      <p id="spSub" class="sp-sub"></p>
       <div id="spGrid" class="dex-grid"></div>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
-  <script type="module" src="js/app.js?v=6"></script>
+  <script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

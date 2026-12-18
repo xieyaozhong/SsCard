@@ -1,9 +1,10 @@
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=6";
-import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=6";
-import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards, mulberry32 } from "./cardgen.js?v=6";
-import { SPECIALS, SPECIAL_KINDS, checkSpecials, makeSpecialCard } from "./specials.js?v=6";
-import { renderCard } from "./render.js?v=6";
-import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=6";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=7";
+import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=7";
+import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards, mulberry32 } from "./cardgen.js?v=7";
+import { SPECIALS, SPECIAL_KINDS, checkSpecials, makeSpecialCard } from "./specials.js?v=7";
+import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText, catOfKey } from "./dex.js?v=7";
+import { renderCard } from "./render.js?v=7";
+import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=7";
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -289,6 +290,21 @@ function fillInfo(card, reveal = false) {
     tag.className = reveal ? "new" : "dup";
     reasons.appendChild(tag);
   } else if (key !== "m") {
+    if (SPECIES_CAT.has(key) && !pendingSpecials.length) {
+      const link = document.createElement("span");
+      link.className = "link";
+      link.textContent = `圖鑑 ${dexNoText(key)}`;
+      link.onclick = () => {
+        $("cardView").classList.add("hidden");
+        $("rarityBurst").classList.add("hidden");
+        fromDex = false;
+        dexTab = "species";
+        renderDex();
+        $("dexView").classList.remove("hidden");
+        openEntry(key);
+      };
+      reasons.appendChild(link);
+    }
     const same = loadCards().filter(c => c.id !== card.id && speciesKey(c) === key);
     const tag = document.createElement("span");
     if (!same.length) { tag.textContent = reveal ? "NEW！新物種" : "此物種唯一一張"; tag.className = reveal ? "new" : "dup"; }
@@ -431,13 +447,13 @@ $("cardStage").addEventListener("pointermove", e => {
 $("cardStage").addEventListener("pointerleave", () => { $("card3d").style.transform = ""; });
 
 // ---------- 圖鑑 ----------
-let dexSort = "new", dexTab = "cards", dexCat = "found", openSpeciesKey = null;
+let dexSort = "new", dexTab = "cards", dexCat = "all", dexFilter = "all", dexQuery = "", openSpeciesKey = null;
 const RANK = Object.fromEntries(RARITIES.map((r, i) => [r.id, i]));
 const SPECIES_CAT = new Map(SPECIES_KEYS.map(k => [k, k === "p" ? "person" : categoryOf(+k)]));
 const CAT_ORDER = Object.keys(CATS).filter(c => c !== "mystery" && c !== "special");
 const CAT_TOTAL = {};
 for (const c of SPECIES_CAT.values()) CAT_TOTAL[c] = (CAT_TOTAL[c] || 0) + 1;
-const speciesName = k => (k === "p" ? "人物" : k === "m" ? "謎之物體" : zhName(+k));
+const speciesName = k => (k === "m" ? "謎之物體" : entryName(k));
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 const byRank = (a, b) => RANK[b.rarity] - RANK[a.rarity] || b.createdAt - a.createdAt;
 const pad = n => String(n).padStart(4, "0");
@@ -523,88 +539,137 @@ function renderDex() {
     return;
   }
 
-  // 物種圖鑑
-  const chips = $("catChips");
-  chips.innerHTML = "";
-  const mk = (id, text, cnt) => {
-    const b = document.createElement("button");
-    b.className = "chip" + (dexCat === id ? " on" : "");
-    b.innerHTML = `${text}${cnt ? `<span class="cnt">${cnt}</span>` : ""}`;
-    b.onclick = () => { dexCat = id; renderDex(); };
-    chips.appendChild(b);
-  };
-  mk("found", "已發現", String(groups.size));
-  for (const c of CAT_ORDER) {
+  // 編號圖鑑
+  const sel = $("dexCatSel");
+  sel.innerHTML = `<option value="all">全部類別</option>` + DEX_CAT_ORDER.map(c => {
     const found = [...groups.keys()].filter(k => SPECIES_CAT.get(k) === c).length;
-    mk(c, CATS[c], `${found}/${CAT_TOTAL[c]}`);
-  }
+    return `<option value="${c}"${dexCat === c ? " selected" : ""}>${CATS[c]} ${found}/${CAT_TOTAL[c]}</option>`;
+  }).join("");
+  const fbox = $("dexFilter");
+  fbox.innerHTML = "";
+  [["all", "全部"], ["found", "已發現"], ["missing", "未發現"], ["shiny", "✦異色"]].forEach(([id, text]) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (dexFilter === id ? " on" : "");
+    b.textContent = text;
+    b.onclick = () => { dexFilter = id; renderDex(); };
+    fbox.appendChild(b);
+  });
+  $("btnHints").setAttribute("aria-pressed", String(!!settings.hints));
+  const q = dexQuery.trim().toLowerCase();
+  const qNum = /^\d+$/.test(q) ? +q : null;
+  const keys = DEX_ORDER.filter(k => {
+    const list = groups.get(k);
+    if (dexCat !== "all" && SPECIES_CAT.get(k) !== dexCat) return false;
+    if (dexFilter === "found" && !list) return false;
+    if (dexFilter === "missing" && list) return false;
+    if (dexFilter === "shiny" && !(list && list.some(c => c.shiny))) return false;
+    if (q) {
+      if (qNum !== null) return String(dexNo(k)).includes(q);
+      if (!list && !settings.hints) return false;
+      return entryName(k).toLowerCase().includes(q) || enName(k).toLowerCase().includes(q);
+    }
+    return true;
+  });
+  $("dexCount2").textContent = `顯示 ${keys.length} 筆・點一下查看圖鑑頁`;
   const grid = $("speciesGrid");
   grid.innerHTML = "";
-  let keys;
-  if (dexCat === "found") {
-    keys = [...groups.keys()].sort((a, b) => CAT_ORDER.indexOf(SPECIES_CAT.get(a)) - CAT_ORDER.indexOf(SPECIES_CAT.get(b)) || (+a || 0) - (+b || 0));
-  } else {
-    // 已發現的排前面，其餘顯示成「？？？」
-    const all = SPECIES_KEYS.filter(k => SPECIES_CAT.get(k) === dexCat);
-    keys = [...all.filter(k => groups.has(k)), ...all.filter(k => !groups.has(k))];
-  }
   $("speciesEmpty").classList.toggle("hidden", keys.length > 0);
+  const frag = document.createDocumentFragment();
   for (const k of keys) {
     const list = groups.get(k);
-    if (!list) {
-      const d = document.createElement("div");
-      d.className = "slot";
-      d.innerHTML = `<div class="q">？</div><div class="nm">？？？</div>`;
-      grid.appendChild(d);
-      continue;
-    }
-    const best = [...list].sort(byRank)[0];
-    const r = rarityById(best.rarity);
     const b = document.createElement("button");
-    b.className = "item";
-    b.style.setProperty("--bc", r.color);
-    const img = document.createElement("img");
-    img.src = best.px; img.alt = speciesName(k); img.loading = "lazy";
-    const nm = document.createElement("div");
-    nm.className = "nm"; nm.textContent = speciesName(k);
-    const rt = document.createElement("div");
-    rt.className = "rt"; rt.style.color = r.color;
-    rt.innerHTML = `最高 ${r.id}${list.some(c => c.shiny) ? " ✦" : ""}<span class="x">×${list.length}</span>`;
-    b.append(img, nm, rt);
-    b.onclick = () => openSpecies(k);
-    grid.appendChild(b);
+    b.className = "entry-tile" + (list ? "" : " missing");
+    const no = `<span class="no">${String(dexNo(k)).padStart(4, "0")}</span>`;
+    if (list) {
+      const best = [...list].sort(byRank)[0];
+      b.style.setProperty("--bc", rarityById(best.rarity).color);
+      b.innerHTML = `${no}<img src="${best.px}" alt="" loading="lazy"><span class="nm"></span>${list.some(c => c.shiny) ? '<span class="sh">✦</span>' : ""}`;
+      b.querySelector(".nm").textContent = entryName(k);
+    } else {
+      b.innerHTML = `${no}<div class="q">？</div><span class="nm"></span>`;
+      b.querySelector(".nm").textContent = settings.hints ? entryName(k) : "？？？";
+    }
+    b.onclick = () => openEntry(k);
+    frag.appendChild(b);
   }
+  grid.appendChild(frag);
 }
 
-function openSpecies(key) {
+// 圖鑑頁
+const TOD_ZH = { dawn: "清晨", morning: "上午", noon: "正午", afternoon: "午後", dusk: "黃昏", night: "夜晚", midnight: "深夜" };
+function openEntry(key) {
   openSpeciesKey = key;
   const list = (groupBySpecies(loadCards()).get(key) || []).sort(byRank);
-  if (!list.length) { closeSpecies(); return; }
-  $("spTitle").textContent = speciesName(key);
-  $("spSub").textContent = `${CATS[SPECIES_CAT.get(key)] || ""}・共 ${list.length} 張`;
+  const found = list.length > 0;
+  $("entryNo").textContent = dexNoText(key);
+  const title = $("spTitle");
+  title.textContent = found || settings.hints ? entryName(key) : "？？？";
+  const sm = document.createElement("small");
+  sm.textContent = found || settings.hints ? enName(key) : "尚未發現";
+  title.appendChild(sm);
+  const art = $("entryArt");
+  if (found) {
+    const best = list[0];
+    art.style.setProperty("--bc", rarityById(best.rarity).color);
+    art.innerHTML = `<img src="${best.px}" alt="">`;
+  } else {
+    art.style.setProperty("--bc", "#25274a");
+    art.textContent = "？";
+  }
+  const meta = $("entryMeta");
+  const rows = [["編號", dexNoText(key)], ["類別", CATS[SPECIES_CAT.get(key)] || "—"]];
+  if (found) {
+    const first = [...list].sort((a, b) => a.createdAt - b.createdAt)[0];
+    const d = new Date(first.createdAt);
+    rows.push(["首次發現", `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${TOD_ZH[first.tod] || ""}`]);
+    rows.push(["收藏", `${list.length} 張`]);
+    rows.push(["最高稀有度", list[0].rarity]);
+    rows.push(["異色", list.some(c => c.shiny) ? "✦ 已收集" : "未收集"]);
+  } else {
+    rows.push(["狀態", "尚未發現"]);
+  }
+  meta.innerHTML = "";
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    meta.append(dt, dd);
+  }
+  $("entryText").textContent = found ? entryText(key)
+    : settings.hints ? `還沒拍到「${entryName(key)}」。找找看身邊有沒有吧！` : "還沒拍到這個物種。開啟「提示」可以看到它的名字。";
+  const rar = $("entryRar");
+  rar.innerHTML = found ? RARITIES.map(r => {
+    const n = list.filter(c => c.rarity === r.id).length;
+    return `<span class="${n ? "" : "zero"}" style="color:${r.color}">${r.id} ×${n}</span>`;
+  }).join("") : "";
   const box = $("fuseBox");
   box.innerHTML = "";
-  let any = false;
-  for (const r of RARITIES.slice(0, -1)) {
-    const same = list.filter(c => c.rarity === r.id);
-    if (same.length < 3) continue;
-    any = true;
-    const next = RARITIES[RARITIES.indexOf(r) + 1];
-    const b = document.createElement("button");
-    b.className = "btn";
-    b.textContent = `合成：3 張 ${r.id} → 1 張 ${next.id}（持有 ${same.length} 張）`;
-    b.onclick = () => doFuse(key, r.id);
-    box.appendChild(b);
+  if (found) {
+    let any = false;
+    for (const r of RARITIES.slice(0, -1)) {
+      const same = list.filter(c => c.rarity === r.id);
+      if (same.length < 3) continue;
+      any = true;
+      const next = RARITIES[RARITIES.indexOf(r) + 1];
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = `合成：3 張 ${r.id} → 1 張 ${next.id}（持有 ${same.length} 張）`;
+      b.onclick = () => doFuse(key, r.id);
+      box.appendChild(b);
+    }
+    if (!any) box.innerHTML = `<p>同物種集滿 3 張相同稀有度，就能合成更高一階的卡。</p>`;
   }
-  if (!any) {
-    const need = RARITIES.slice(0, -1).map(r => [r, list.filter(c => c.rarity === r.id).length]).filter(([, n]) => n > 0)
-      .map(([r, n]) => `${r.id} ${n}/3`).join("、");
-    box.innerHTML = `<p>集滿 3 張相同稀有度的卡就能合成更高一階的卡。目前：${need || "—"}</p>`;
-  }
+  $("spSub").textContent = found ? `收藏的卡片（${list.length}）` : "";
   const grid = $("spGrid");
   grid.innerHTML = "";
   for (const c of list) grid.appendChild(cardItem(c));
   $("speciesView").classList.remove("hidden");
+  $("speciesView").scrollTop = 0;
+}
+const openSpecies = openEntry;
+function stepEntry(dir) {
+  if (!openSpeciesKey) return;
+  const i = DEX_ORDER.indexOf(openSpeciesKey);
+  openEntry(DEX_ORDER[(i + dir + DEX_ORDER.length) % DEX_ORDER.length]);
 }
 function closeSpecies() { openSpeciesKey = null; $("speciesView").classList.add("hidden"); }
 
@@ -632,6 +697,24 @@ function refreshDex() {
 $("btnDex").onclick = () => { renderDex(); $("dexView").classList.remove("hidden"); };
 $("btnDexClose").onclick = () => { closeSpecies(); $("dexView").classList.add("hidden"); };
 $("btnSpClose").onclick = closeSpecies;
+$("btnEntryPrev").onclick = () => stepEntry(-1);
+$("btnEntryNext").onclick = () => stepEntry(1);
+$("btnHints").onclick = () => { settings.hints = !settings.hints; saveSettings(); renderDex(); };
+$("dexCatSel").onchange = e => { dexCat = e.target.value; renderDex(); };
+let searchTimer;
+$("dexSearch").oninput = e => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { dexQuery = e.target.value; renderDex(); }, 200); };
+// 圖鑑頁左右滑動切換
+(() => {
+  let x0 = null, y0 = null;
+  const v = $("speciesView");
+  v.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  v.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) stepEntry(dx < 0 ? 1 : -1);
+    x0 = null;
+  }, { passive: true });
+})();
 document.querySelectorAll(".tabs .tab").forEach(t => t.onclick = () => { dexTab = t.dataset.tab; renderDex(); });
 document.querySelectorAll(".dex-sort .chip").forEach(b => b.onclick = () => {
   dexSort = b.dataset.sort;
