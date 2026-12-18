@@ -1,0 +1,16 @@
+{
+  "name": "SsCard 像素相機",
+  "short_name": "SsCard",
+  "description": "拍下身邊的東西，AI 辨識後變成有名字、稀有度與說明的像素卡片。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0f1f",
+  "theme_color": "#0e0f1f",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
