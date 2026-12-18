@@ -1,5 +1,5 @@
 // 由辨識結果與影像分析產生：名字、稀有度、屬性、數值、說明
-import { colorName } from "./pixel.js?v=5";
+import { colorName } from "./pixel.js?v=6";
 
 export const RARITIES = [
   { id: "N", zh: "普通", stars: 1, color: "#a7adb7" },
@@ -24,7 +24,7 @@ export const CATS = {
   dog: "犬科", cat: "貓科", mammal: "哺乳類", bird: "鳥類", fish: "魚類", amphib: "兩棲類",
   reptile: "爬蟲類", bug: "蟲類", sea: "海洋生物", food: "食物", plant: "植物", scene: "風景",
   person: "人物", vehicle: "交通工具", building: "建築", music: "樂器", wear: "服飾",
-  tech: "科技", sport: "運動", item: "器物", mystery: "謎",
+  tech: "科技", sport: "運動", item: "器物", mystery: "謎", special: "特殊",
 };
 const WILD = new Set(["mammal", "bird", "fish", "amphib", "reptile", "bug", "sea"]);
 
@@ -227,7 +227,7 @@ export function generateCard({ analysis, ai, date, seed, size, paletteId }) {
     name, rarity: rar.id, reasons: rar.reasons, cat, element,
     label: { zh: label, en, index, score: conf },
     guesses: top.slice(0, 5).map(g => ({ index: g.index, zh: g.zh, score: g.score, cat: g.cat })),
-    face: isPerson ? { score: face.score } : null,
+    face: isPerson ? { score: face.score, area: face.area } : null,
     stats: makeStats({ a: analysis, rarity: rar.id, rng }),
     desc, color, tod: tod.id, size, palette: paletteId,
     seed,
@@ -244,7 +244,7 @@ export function relabel(card, guess, date) {
 }
 
 // 物種代碼：同一種東西的卡片視為重複卡
-export const speciesKey = c => (c.face ? "p" : c.cat === "mystery" ? "m" : String(c.label?.index ?? -1));
+export const speciesKey = c => (c.special ? "s:" + c.special : c.face ? "p" : c.cat === "mystery" ? "m" : String(c.label?.index ?? -1));
 export const nextRarity = id => RARITIES[Math.min(RARITIES.findIndex(r => r.id === id) + 1, RARITIES.length - 1)].id;
 
 // 三張同物種、同稀有度的卡合成一張高一階的卡

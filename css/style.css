@@ -241,3 +241,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .reasons .dup { color: var(--cyan); }
 .reasons .canfuse { color: #1a1300; background: var(--gold); }
 @keyframes pop { 50% { transform: scale(1.2); } }
+
+/* 特殊卡、異色 */
+.progress-sub { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--cyan); }
+.sp-kind { font-size: 15px; font-weight: normal; color: var(--cyan); margin: 16px 0 8px; }
+.dex-grid .slot .tip { font-size: 10px; color: #6f7496; line-height: 1.4; }
+.tab { font-size: 14px; }

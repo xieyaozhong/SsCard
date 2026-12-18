@@ -13,7 +13,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <div class="app">
@@ -111,10 +111,12 @@
       <div class="progress">
         <div class="progress-top"><span>收集進度</span><b id="progText">0 / 0</b></div>
         <div class="bar"><i id="progBar"></i></div>
+        <div id="progSub" class="progress-sub"></div>
       </div>
       <div class="tabs">
         <button class="tab on" data-tab="cards">全部卡片</button>
         <button class="tab" data-tab="species">物種圖鑑</button>
+        <button class="tab" data-tab="special">特殊卡</button>
       </div>
       <section id="tabCards">
         <div id="dexStats" class="dex-stats"></div>
@@ -130,6 +132,10 @@
         <div id="catChips" class="chips wrap"></div>
         <div id="speciesGrid" class="dex-grid"></div>
         <p id="speciesEmpty" class="dex-empty hidden">還沒有發現任何物種。</p>
+      </section>
+      <section id="tabSpecial" class="hidden">
+        <p class="hint">特殊卡會在符合條件時額外獲得：特別的拍攝情境、收集成就，或節日當天拍照。另外每張卡都有 5% 機率變成 ✦異色卡。</p>
+        <div id="specialList"></div>
       </section>
     </div>
   </div>
@@ -148,6 +154,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script type="module" src="js/app.js?v=5"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

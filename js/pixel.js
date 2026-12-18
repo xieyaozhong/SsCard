@@ -224,3 +224,26 @@ export function hashImage(img) {
   for (let i = 0; i < d.length; i += 7) { h ^= d[i]; h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
+
+// 異色卡：整張圖色相旋轉（調色盤一起變色，仍維持減色效果）
+export function hueShift(img, deg) {
+  const d = img.data;
+  const cache = new Map();
+  for (let i = 0; i < d.length; i += 4) {
+    const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+    let c = cache.get(key);
+    if (!c) {
+      const [h, s, l] = rgbToHsl(d[i], d[i + 1], d[i + 2]);
+      c = hslToRgb((h + deg) % 360, Math.min(1, s * 1.1), l);
+      cache.set(key, c);
+    }
+    d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
+  }
+  return img;
+}
+export function hslToRgb(h, s, l) {
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+}

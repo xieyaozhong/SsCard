@@ -1,5 +1,5 @@
 // 把卡片資料畫成 600×900（實際 2 倍解析度）的像素風卡片
-import { rarityById, ELEMENTS, CATS } from "./cardgen.js?v=5";
+import { rarityById, ELEMENTS, CATS } from "./cardgen.js?v=6";
 
 export const FONT = 'Cubic11, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
 export const W = 600, H = 900, SCALE = 2;
@@ -14,6 +14,7 @@ const ICONS = {
   wind: ["..1111..", ".1....1.", "......1.", "..111.1.", ".1...1..", ".1......", ".1....1.", "..1111.."],
 };
 const STAR = ["...1...", "...1...", "1111111", ".11111.", "..111..", ".11.11.", ".1...1."];
+const SPARK = ["...1...", "...1...", "..111..", "1111111", "..111..", "...1...", "...1..."];
 
 export function drawBitmap(ctx, rows, x, y, px, color) {
   ctx.fillStyle = color;
@@ -31,10 +32,14 @@ function pixelBox(ctx, x, y, w, h, fill, step = 4) {
   ctx.fillRect(x, y + step * 2, w, h - step * 4);
 }
 
-function frameFill(ctx, rarity) {
-  if (rarity.id !== "UR") return rarity.color;
+function frameFill(ctx, rarity, card) {
+  let stops = null;
+  if (rarity.id === "UR") stops = ["#ff5f6d", "#ffc371", "#fff275", "#6dd5a1", "#5ab9ff", "#a77bff", "#ff6fd8"];
+  else if (card.special) stops = ["#5ce1e6", "#8f7bff", "#ff6fd8", "#5ce1e6"];
+  else if (card.shiny) stops = ["#e8ecff", rarity.color, "#fff6c2", rarity.color, "#e8ecff"];
+  if (!stops) return rarity.color;
   const g = ctx.createLinearGradient(0, 0, W, H);
-  ["#ff5f6d", "#ffc371", "#fff275", "#6dd5a1", "#5ab9ff", "#a77bff", "#ff6fd8"].forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c));
+  stops.forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c));
   return g;
 }
 
@@ -70,7 +75,7 @@ export async function renderCard(card, canvas) {
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const rar = rarityById(card.rarity);
-  const accent = frameFill(ctx, rar);
+  const accent = frameFill(ctx, rar, card);
 
   // 外框與底色
   ctx.clearRect(0, 0, W, H);
@@ -98,6 +103,12 @@ export async function renderCard(card, canvas) {
   ctx.font = `22px ${FONT}`;
   ctx.fillStyle = "#8e93b5";
   ctx.fillText(rar.zh, 142 + rar.stars * 26 + 6, 81);
+  if (card.shiny) {
+    const tx = 142 + rar.stars * 26 + 12 + ctx.measureText(rar.zh).width;
+    drawBitmap(ctx, SPARK, tx, 70, 3, "#fff27a");
+    ctx.fillStyle = "#fff27a";
+    ctx.fillText("異色", tx + 26, 81);
+  }
 
   // 屬性徽章（右上）
   const el = ELEMENTS[card.element];
@@ -125,13 +136,18 @@ export async function renderCard(card, canvas) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(up, ix, iy, side, side);
   ctx.imageSmoothingEnabled = false;
+  if (card.shiny) {
+    // 異色卡：圖片四周的閃光
+    [[ix + 14, iy + 14, 4], [ix + side - 46, iy + 22, 3], [ix + 26, iy + side - 50, 3], [ix + side - 40, iy + side - 44, 4], [ix + side / 2 + 60, iy + 10, 2]]
+      .forEach(([x, y, p]) => { drawBitmap(ctx, SPARK, x + p, y + p, p, "rgba(0,0,0,.5)"); drawBitmap(ctx, SPARK, x, y, p, "#fffbe0"); });
+  }
 
   // 類別 / 屬性 / 辨識信心
   ctx.font = `22px ${FONT}`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillStyle = "#d9dcf2";
-  const catText = CATS[card.cat] || "器物";
+  const catText = card.special ? `特殊・${card.kind}` : (CATS[card.cat] || "器物");
   ctx.fillText(`【${catText}】`, 36, 584);
   const cw = ctx.measureText(`【${catText}】`).width;
   elementIcon(ctx, card.element, 44 + cw, 574, 2.5);
@@ -139,7 +155,8 @@ export async function renderCard(card, canvas) {
   ctx.fillText(`${el.zh}屬性`, 70 + cw, 584);
   ctx.textAlign = "right";
   ctx.fillStyle = "#8e93b5";
-  const conf = card.label?.score ? `AI ${Math.round(card.label.score * 100)}%` : (card.cat === "mystery" ? "AI ??%" : "");
+  const conf = card.special ? "SPECIAL" : card.label?.score ? `AI ${Math.round(card.label.score * 100)}%` : (card.cat === "mystery" ? "AI ??%" : "");
+  if (card.special) ctx.fillStyle = "#5ce1e6";
   ctx.fillText(conf, 564, 584);
 
   // 數值條
