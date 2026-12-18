@@ -1,18 +1,19 @@
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage } from "./pixel.js";
-import { initAI, recognize, aiState } from "./ai.js";
-import { generateCard, relabel, rarityById, RARITIES } from "./cardgen.js";
-import { renderCard } from "./render.js";
-import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage } from "./pixel.js?v=2";
+import { initAI, recognize, aiState } from "./ai.js?v=2";
+import { generateCard, relabel, rarityById, RARITIES } from "./cardgen.js?v=2";
+import { renderCard } from "./render.js?v=2";
+import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=2";
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- 設定 ----------
-const SKEY = "sscard.settings.v1";
-const settings = Object.assign({ size: 32, palette: "auto16", dither: false }, (() => {
+const SKEY = "sscard.settings.v2";
+const settings = Object.assign({ size: 64, palette: "auto16", dither: false }, (() => {
   try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch { return {}; }
 })());
 const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch {} };
+if (!SIZES.includes(settings.size)) settings.size = 64;
 const currentPal = () => PALETTES.find(p => p.id === settings.palette) || PALETTES[0];
 
 function buildControls() {
@@ -95,7 +96,7 @@ function loop(t) {
 function drawLive() {
   const vw = video.videoWidth, vh = video.videoHeight, s = Math.min(vw, vh);
   const n = settings.size;
-  const img = sampleSquare(video, (vw - s) / 2, (vh - s) / 2, s, n, mirror, work, 4);
+  const img = sampleSquare(video, (vw - s) / 2, (vh - s) / 2, s, n, mirror, work, 4, 512);
   enhance(img);
   const pal = currentPal();
   if (!pal.none) {
@@ -145,7 +146,7 @@ async function capture(source, sw, sh, mirrored) {
     actx.restore();
 
     const n = settings.size;
-    const img = sampleSquare(source, sx, sy, s, n, mirrored, work, 8);
+    const img = sampleSquare(source, sx, sy, s, n, mirrored, work, 8, 768);
     enhance(img);
     const analysis = analyze(img);
     const pal = currentPal();

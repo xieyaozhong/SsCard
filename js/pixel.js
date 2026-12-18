@@ -11,7 +11,7 @@ export const PALETTES = [
   { id: "none", name: "原色", none: true },
 ];
 
-export const SIZES = [16, 24, 32, 48, 64];
+export const SIZES = [32, 48, 64, 96, 128];
 
 export function hexToRgb(h) {
   const n = parseInt(h.slice(1), 16);
@@ -25,9 +25,9 @@ for (const p of PALETTES) if (p.colors) p.rgb = p.colors.map(hexToRgb);
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.5);
 
 // 把 source 的正方形裁切區縮成 n×n（盒狀平均，比瀏覽器內建縮圖更乾淨）
-export function sampleSquare(source, sx, sy, size, n, mirror, work, oversample = 8) {
-  const m = Math.min(n * oversample, 512);
-  const f = m / n;
+export function sampleSquare(source, sx, sy, size, n, mirror, work, oversample = 8, maxM = 768) {
+  const f = Math.max(1, Math.min(oversample, Math.floor(maxM / n)));
+  const m = n * f;
   work.width = m; work.height = m;
   const wctx = work.getContext("2d", { willReadFrequently: true });
   wctx.imageSmoothingEnabled = true;
@@ -71,7 +71,9 @@ export function enhance(img, sat = 1.18, con = 1.08) {
 export function medianCut(img, k) {
   const d = img.data;
   const px = [];
-  for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2]]);
+  // 高解析度時抽樣取色，避免即時預覽卡頓
+  const step = Math.max(1, Math.ceil(d.length / 4 / 4096)) * 4;
+  for (let i = 0; i < d.length; i += step) px.push([d[i], d[i + 1], d[i + 2]]);
   let boxes = [px];
   while (boxes.length < k) {
     let bi = -1, best = -1, ch = 0;

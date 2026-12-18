@@ -1,5 +1,5 @@
 // 在瀏覽器裡跑的影像辨識（MediaPipe Tasks：EfficientNet-Lite0 + BlazeFace）
-import { LABELS_ZH, LABELS_EN } from "./labels.js";
+import { LABELS_ZH, LABELS_EN } from "./labels.js?v=2";
 
 const MP_VER = "0.10.21";
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;

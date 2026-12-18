@@ -1,5 +1,5 @@
 // 把卡片資料畫成 600×900（實際 2 倍解析度）的像素風卡片
-import { rarityById, ELEMENTS, CATS } from "./cardgen.js";
+import { rarityById, ELEMENTS, CATS } from "./cardgen.js?v=2";
 
 export const FONT = 'Cubic11, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
 export const W = 600, H = 900, SCALE = 2;
@@ -107,15 +107,24 @@ export async function renderCard(card, canvas) {
   // 像素圖
   const img = await loadImage(card.px);
   const n = img.width;
-  const scale = Math.floor(456 / n);
-  const side = n * scale;
-  const ix = Math.round((W - side) / 2), iy = 100 + Math.round((456 - side) / 2);
+  const side = 456;
+  const ix = Math.round((W - side) / 2), iy = 100;
   ctx.fillStyle = typeof accent === "string" ? accent : "#ffffff";
   if (typeof accent !== "string") ctx.fillStyle = accent;
   ctx.fillRect(ix - 6, iy - 6, side + 12, side + 12);
   ctx.fillStyle = "#0e0f1f";
   ctx.fillRect(ix - 2, iy - 2, side + 4, side + 4);
-  ctx.drawImage(img, ix, iy, side, side);
+  // 先用最近鄰放大到整數倍，再平滑縮到框內：任何像素數都能畫得均勻清楚
+  const k = Math.ceil((side * SCALE) / n);
+  const up = document.createElement("canvas");
+  up.width = up.height = n * k;
+  const uctx = up.getContext("2d");
+  uctx.imageSmoothingEnabled = false;
+  uctx.drawImage(img, 0, 0, n * k, n * k);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(up, ix, iy, side, side);
+  ctx.imageSmoothingEnabled = false;
 
   // 類別 / 屬性 / 辨識信心
   ctx.font = `22px ${FONT}`;
