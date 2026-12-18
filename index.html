@@ -13,7 +13,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <div class="app">
@@ -108,17 +108,46 @@
         <h2>卡片圖鑑</h2>
         <button id="btnDexClose" class="btn">關閉</button>
       </header>
-      <div id="dexStats" class="dex-stats"></div>
-      <div class="dex-sort">
-        <button class="chip on" data-sort="new">最新</button>
-        <button class="chip" data-sort="rare">稀有度</button>
+      <div class="progress">
+        <div class="progress-top"><span>收集進度</span><b id="progText">0 / 0</b></div>
+        <div class="bar"><i id="progBar"></i></div>
       </div>
-      <div id="dexGrid" class="dex-grid"></div>
-      <p id="dexEmpty" class="dex-empty hidden">還沒有卡片，快去拍第一張吧！</p>
+      <div class="tabs">
+        <button class="tab on" data-tab="cards">全部卡片</button>
+        <button class="tab" data-tab="species">物種圖鑑</button>
+      </div>
+      <section id="tabCards">
+        <div id="dexStats" class="dex-stats"></div>
+        <div class="dex-sort">
+          <button class="chip on" data-sort="new">最新</button>
+          <button class="chip" data-sort="rare">稀有度</button>
+        </div>
+        <div id="dexGrid" class="dex-grid"></div>
+        <p id="dexEmpty" class="dex-empty hidden">還沒有卡片，快去拍第一張吧！</p>
+      </section>
+      <section id="tabSpecies" class="hidden">
+        <p class="hint">同一種東西拍到 3 張相同稀有度，就能合成更高稀有度的卡。</p>
+        <div id="catChips" class="chips wrap"></div>
+        <div id="speciesGrid" class="dex-grid"></div>
+        <p id="speciesEmpty" class="dex-empty hidden">還沒有發現任何物種。</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- 單一物種 -->
+  <div id="speciesView" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="dex">
+      <header class="dex-head">
+        <h2 id="spTitle"></h2>
+        <button id="btnSpClose" class="btn">返回</button>
+      </header>
+      <p id="spSub" class="sp-sub"></p>
+      <div id="fuseBox" class="fuse-box"></div>
+      <div id="spGrid" class="dex-grid"></div>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
-  <script type="module" src="js/app.js?v=2"></script>
+  <script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>

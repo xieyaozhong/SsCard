@@ -1,5 +1,5 @@
 // 由辨識結果與影像分析產生：名字、稀有度、屬性、數值、說明
-import { colorName } from "./pixel.js?v=2";
+import { colorName } from "./pixel.js?v=3";
 
 export const RARITIES = [
   { id: "N", zh: "普通", stars: 1, color: "#a7adb7" },
@@ -117,8 +117,9 @@ export function rollRarity({ a, cat, conf, tod, rng }) {
   return { id, reasons };
 }
 
+export const STAT_RANGES = { N: [30, 95], R: [60, 130], SR: [90, 170], SSR: [130, 220], UR: [180, 280] };
 export function makeStats({ a, rarity, rng }) {
-  const ranges = { N: [30, 95], R: [60, 130], SR: [90, 170], SSR: [130, 220], UR: [180, 280] }[rarity];
+  const ranges = STAT_RANGES[rarity];
   const lerp = t => Math.round(ranges[0] + (ranges[1] - ranges[0]) * Math.max(0, Math.min(1, t)));
   const atk = lerp(0.35 * a.sat * 2 + 0.25 * a.warm * 2 + 0.4 * rng());
   const def = lerp(0.35 * (1 - a.bright) * 1.5 + 0.25 * (1 - a.edges * 3) + 0.4 * rng());
@@ -240,4 +241,33 @@ export function relabel(card, guess, date) {
   const name = makeName({ label: guess.zh, cat: guess.cat, element: card.element, rarity: card.rarity, tod, rng });
   const desc = makeDesc({ label: guess.zh, cat: guess.cat, element: card.element, rarity: card.rarity, tod, rng, conf: 1, color: card.color });
   return { ...card, name, desc, cat: guess.cat, face: null, label: { zh: guess.zh, en: "", index: guess.index, score: guess.score } };
+}
+
+// 物種代碼：同一種東西的卡片視為重複卡
+export const speciesKey = c => (c.face ? "p" : c.cat === "mystery" ? "m" : String(c.label?.index ?? -1));
+export const nextRarity = id => RARITIES[Math.min(RARITIES.findIndex(r => r.id === id) + 1, RARITIES.length - 1)].id;
+
+// 三張同物種、同稀有度的卡合成一張高一階的卡
+export function fuseCards(cards, date) {
+  const base = [...cards].sort((a, b) => b.createdAt - a.createdAt)[0];
+  const rarity = nextRarity(base.rarity);
+  const rng = mulberry32((base.seed ^ date.getTime()) >>> 0);
+  const tod = timeOfDay(new Date(base.createdAt));
+  const isPerson = !!base.face;
+  const label = isPerson ? "" : base.cat === "mystery" ? `${base.color}色的謎之物體` : base.label.zh;
+  const name = makeName({ label, cat: isPerson ? "person" : base.cat, element: base.element, rarity, tod, rng });
+  const descLabel = isPerson ? name.replace(/^.*的/, "") : base.label.zh;
+  let desc = "由三張卡片合成而來。" + makeDesc({ label: descLabel, cat: isPerson ? "person" : base.cat, element: base.element, rarity, tod, rng, conf: 1, color: base.color });
+  if (desc.length > 84) desc = "由三張卡片合成而來。" + (RARE_LINE[rarity] || ELEMENT_LINE[base.element]);
+  const [lo, hi] = STAT_RANGES[rarity];
+  const best = k => Math.max(...cards.map(c => c.stats[k]));
+  const stat = k => Math.round(Math.min(hi, Math.max(lo + (hi - lo) * 0.3, best(k) * 1.15 + rng() * 15)));
+  return {
+    ...base,
+    name, rarity, desc,
+    reasons: ["三卡合成"],
+    stats: { atk: stat("atk"), def: stat("def"), spd: stat("spd") },
+    fusedFrom: cards.map(c => c.no),
+    orig: { name, desc, cat: base.cat, label: base.label, face: base.face },
+  };
 }

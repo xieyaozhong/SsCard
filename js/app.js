@@ -1,8 +1,8 @@
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage } from "./pixel.js?v=2";
-import { initAI, recognize, aiState } from "./ai.js?v=2";
-import { generateCard, relabel, rarityById, RARITIES } from "./cardgen.js?v=2";
-import { renderCard } from "./render.js?v=2";
-import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=2";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage } from "./pixel.js?v=3";
+import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=3";
+import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards } from "./cardgen.js?v=3";
+import { renderCard } from "./render.js?v=3";
+import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=3";
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -138,11 +138,11 @@ async function capture(source, sw, sh, mirrored) {
     const s = Math.min(sw, sh), sx = (sw - s) / 2, sy = (sh - s) / 2;
     // 給 AI 的原始影像（不像素化，辨識比較準）
     const aiCanvas = document.createElement("canvas");
-    aiCanvas.width = aiCanvas.height = 320;
+    aiCanvas.width = aiCanvas.height = 384;
     const actx = aiCanvas.getContext("2d");
     actx.save();
-    if (mirrored) { actx.translate(320, 0); actx.scale(-1, 1); }
-    actx.drawImage(source, sx, sy, s, s, 0, 0, 320, 320);
+    if (mirrored) { actx.translate(384, 0); actx.scale(-1, 1); }
+    actx.drawImage(source, sx, sy, s, s, 0, 0, 384, 384);
     actx.restore();
 
     const n = settings.size;
@@ -158,14 +158,14 @@ async function capture(source, sw, sh, mirrored) {
     const [ai] = await Promise.all([recognize(aiCanvas), sleep(1300)]);
     const date = new Date();
     const gen = generateCard({ analysis, ai, date, seed, size: n, paletteId: pal.id });
-    const card = {
-      id: (crypto.randomUUID ? crypto.randomUUID() : String(date.getTime()) + Math.random().toString(16).slice(2)),
-      no: nextNo(), createdAt: date.getTime(), px, ...gen,
-    };
+    const card = { id: newId(), no: nextNo(), createdAt: date.getTime(), px, ...gen };
     card.orig = { name: card.name, desc: card.desc, cat: card.cat, label: card.label, face: card.face };
+    const key = speciesKey(card);
+    const isNew = key !== "m" && !loadCards().some(c => speciesKey(c) === key);
     if (!addCard(card)) toast("儲存空間已滿，這張卡片沒有存進圖鑑");
     updateDexCount();
     await showCard(card, { reveal: true });
+    if (isNew) setTimeout(() => toast(`發現新物種！收集進度 ${discoveredCount()} / ${SPECIES_KEYS.length}`), 1300);
   } catch (e) {
     console.error(e);
     toast("出了點問題，再試一次吧");
@@ -256,13 +256,13 @@ async function showCard(card, { reveal = false, dex = false } = {}) {
     }
     if (navigator.vibrate && ["SSR", "UR"].includes(card.rarity)) navigator.vibrate([40, 60, 80]);
   }
-  fillInfo(card);
+  fillInfo(card, reveal);
   $("cardInfo").classList.remove("hidden");
   $("btnClose").textContent = fromDex ? "返回圖鑑" : "繼續拍";
   view.scrollTop = 0;
 }
 
-function fillInfo(card) {
+function fillInfo(card, reveal = false) {
   const reasons = $("reasons");
   reasons.innerHTML = "";
   const r = rarityById(card.rarity);
@@ -270,6 +270,21 @@ function fillInfo(card) {
   head.textContent = `${r.id}・${r.zh}`;
   head.style.color = r.color;
   reasons.appendChild(head);
+  // 新物種／重複卡標示
+  const key = speciesKey(card);
+  if (key !== "m") {
+    const same = loadCards().filter(c => c.id !== card.id && speciesKey(c) === key);
+    const tag = document.createElement("span");
+    if (!same.length) { tag.textContent = reveal ? "NEW！新物種" : "此物種唯一一張"; tag.className = reveal ? "new" : "dup"; }
+    else { tag.textContent = `重複卡・同種共 ${same.length + 1} 張`; tag.className = "dup"; }
+    reasons.appendChild(tag);
+    if (card.rarity !== "UR" && same.filter(c => c.rarity === card.rarity).length >= 2) {
+      const f = document.createElement("span");
+      f.textContent = "可合成！";
+      f.className = "canfuse";
+      reasons.appendChild(f);
+    }
+  }
   for (const t of card.reasons || []) {
     const s = document.createElement("span");
     s.textContent = "+" + t;
@@ -307,7 +322,7 @@ function fillInfo(card) {
 function closeCardView() {
   $("cardView").classList.add("hidden");
   $("rarityBurst").classList.add("hidden");
-  if (fromDex) renderDex();
+  if (fromDex) refreshDex();
   fromDex = false;
 }
 $("btnClose").onclick = closeCardView;
@@ -377,41 +392,179 @@ $("cardStage").addEventListener("pointermove", e => {
 $("cardStage").addEventListener("pointerleave", () => { $("card3d").style.transform = ""; });
 
 // ---------- 圖鑑 ----------
-let dexSort = "new";
+let dexSort = "new", dexTab = "cards", dexCat = "found", openSpeciesKey = null;
 const RANK = Object.fromEntries(RARITIES.map((r, i) => [r.id, i]));
+const SPECIES_CAT = new Map(SPECIES_KEYS.map(k => [k, k === "p" ? "person" : categoryOf(+k)]));
+const CAT_ORDER = Object.keys(CATS).filter(c => c !== "mystery");
+const CAT_TOTAL = {};
+for (const c of SPECIES_CAT.values()) CAT_TOTAL[c] = (CAT_TOTAL[c] || 0) + 1;
+const speciesName = k => (k === "p" ? "人物" : k === "m" ? "謎之物體" : zhName(+k));
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+const byRank = (a, b) => RANK[b.rarity] - RANK[a.rarity] || b.createdAt - a.createdAt;
+const pad = n => String(n).padStart(4, "0");
+
+function groupBySpecies(cards) {
+  const map = new Map();
+  for (const c of cards) {
+    const k = speciesKey(c);
+    if (!SPECIES_CAT.has(k)) continue;
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(c);
+  }
+  return map;
+}
+const discoveredCount = () => groupBySpecies(loadCards()).size;
 
 function updateDexCount() { $("dexCount").textContent = loadCards().length; }
 
+function cardItem(card, extra = "") {
+  const r = rarityById(card.rarity);
+  const b = document.createElement("button");
+  b.className = "item";
+  b.style.setProperty("--bc", r.color);
+  const img = document.createElement("img");
+  img.src = card.px; img.alt = card.name; img.loading = "lazy";
+  const nm = document.createElement("div");
+  nm.className = "nm"; nm.textContent = card.name;
+  const rt = document.createElement("div");
+  rt.className = "rt"; rt.style.color = r.color;
+  rt.innerHTML = `${r.id}・No.${pad(card.no)}${extra}`;
+  b.append(img, nm, rt);
+  b.onclick = () => showCard(card, { dex: true });
+  return b;
+}
+
 function renderDex() {
   const cards = loadCards();
-  if (dexSort === "rare") cards.sort((a, b) => RANK[b.rarity] - RANK[a.rarity] || b.createdAt - a.createdAt);
-  const stats = $("dexStats");
-  stats.innerHTML = `<span>共 ${cards.length} 張</span>` + [...RARITIES].reverse().map(r => {
-    const c = cards.filter(x => x.rarity === r.id).length;
-    return `<span style="color:${r.color}">${r.id} ${c}</span>`;
-  }).join("");
-  const grid = $("dexGrid");
+  const groups = groupBySpecies(cards);
+  const total = SPECIES_KEYS.length;
+  $("progText").textContent = `${groups.size} / ${total} 種（${(groups.size / total * 100).toFixed(1)}%）`;
+  $("progBar").style.width = `${Math.max(groups.size ? 1 : 0, groups.size / total * 100)}%`;
+  document.querySelectorAll(".tabs .tab").forEach(t => t.classList.toggle("on", t.dataset.tab === dexTab));
+  $("tabCards").classList.toggle("hidden", dexTab !== "cards");
+  $("tabSpecies").classList.toggle("hidden", dexTab !== "species");
+
+  if (dexTab === "cards") {
+    const list = [...cards];
+    if (dexSort === "rare") list.sort(byRank);
+    $("dexStats").innerHTML = `<span>共 ${list.length} 張</span>` + [...RARITIES].reverse().map(r =>
+      `<span style="color:${r.color}">${r.id} ${list.filter(x => x.rarity === r.id).length}</span>`).join("");
+    const grid = $("dexGrid");
+    grid.innerHTML = "";
+    $("dexEmpty").classList.toggle("hidden", list.length > 0);
+    for (const card of list) grid.appendChild(cardItem(card));
+    return;
+  }
+
+  // 物種圖鑑
+  const chips = $("catChips");
+  chips.innerHTML = "";
+  const mk = (id, text, cnt) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (dexCat === id ? " on" : "");
+    b.innerHTML = `${text}${cnt ? `<span class="cnt">${cnt}</span>` : ""}`;
+    b.onclick = () => { dexCat = id; renderDex(); };
+    chips.appendChild(b);
+  };
+  mk("found", "已發現", String(groups.size));
+  for (const c of CAT_ORDER) {
+    const found = [...groups.keys()].filter(k => SPECIES_CAT.get(k) === c).length;
+    mk(c, CATS[c], `${found}/${CAT_TOTAL[c]}`);
+  }
+  const grid = $("speciesGrid");
   grid.innerHTML = "";
-  $("dexEmpty").classList.toggle("hidden", cards.length > 0);
-  for (const card of cards) {
-    const r = rarityById(card.rarity);
+  let keys;
+  if (dexCat === "found") {
+    keys = [...groups.keys()].sort((a, b) => CAT_ORDER.indexOf(SPECIES_CAT.get(a)) - CAT_ORDER.indexOf(SPECIES_CAT.get(b)) || (+a || 0) - (+b || 0));
+  } else {
+    // 已發現的排前面，其餘顯示成「？？？」
+    const all = SPECIES_KEYS.filter(k => SPECIES_CAT.get(k) === dexCat);
+    keys = [...all.filter(k => groups.has(k)), ...all.filter(k => !groups.has(k))];
+  }
+  $("speciesEmpty").classList.toggle("hidden", keys.length > 0);
+  for (const k of keys) {
+    const list = groups.get(k);
+    if (!list) {
+      const d = document.createElement("div");
+      d.className = "slot";
+      d.innerHTML = `<div class="q">？</div><div class="nm">？？？</div>`;
+      grid.appendChild(d);
+      continue;
+    }
+    const best = [...list].sort(byRank)[0];
+    const r = rarityById(best.rarity);
     const b = document.createElement("button");
     b.className = "item";
     b.style.setProperty("--bc", r.color);
     const img = document.createElement("img");
-    img.src = card.px; img.alt = card.name; img.loading = "lazy";
+    img.src = best.px; img.alt = speciesName(k); img.loading = "lazy";
     const nm = document.createElement("div");
-    nm.className = "nm"; nm.textContent = card.name;
+    nm.className = "nm"; nm.textContent = speciesName(k);
     const rt = document.createElement("div");
     rt.className = "rt"; rt.style.color = r.color;
-    rt.textContent = `${r.id}・No.${String(card.no).padStart(4, "0")}`;
+    rt.innerHTML = `最高 ${r.id}<span class="x">×${list.length}</span>`;
     b.append(img, nm, rt);
-    b.onclick = () => showCard(card, { dex: true });
+    b.onclick = () => openSpecies(k);
     grid.appendChild(b);
   }
 }
+
+function openSpecies(key) {
+  openSpeciesKey = key;
+  const list = (groupBySpecies(loadCards()).get(key) || []).sort(byRank);
+  if (!list.length) { closeSpecies(); return; }
+  $("spTitle").textContent = speciesName(key);
+  $("spSub").textContent = `${CATS[SPECIES_CAT.get(key)] || ""}・共 ${list.length} 張`;
+  const box = $("fuseBox");
+  box.innerHTML = "";
+  let any = false;
+  for (const r of RARITIES.slice(0, -1)) {
+    const same = list.filter(c => c.rarity === r.id);
+    if (same.length < 3) continue;
+    any = true;
+    const next = RARITIES[RARITIES.indexOf(r) + 1];
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = `合成：3 張 ${r.id} → 1 張 ${next.id}（持有 ${same.length} 張）`;
+    b.onclick = () => doFuse(key, r.id);
+    box.appendChild(b);
+  }
+  if (!any) {
+    const need = RARITIES.slice(0, -1).map(r => [r, list.filter(c => c.rarity === r.id).length]).filter(([, n]) => n > 0)
+      .map(([r, n]) => `${r.id} ${n}/3`).join("、");
+    box.innerHTML = `<p>集滿 3 張相同稀有度的卡就能合成更高一階的卡。目前：${need || "—"}</p>`;
+  }
+  const grid = $("spGrid");
+  grid.innerHTML = "";
+  for (const c of list) grid.appendChild(cardItem(c));
+  $("speciesView").classList.remove("hidden");
+}
+function closeSpecies() { openSpeciesKey = null; $("speciesView").classList.add("hidden"); }
+
+async function doFuse(key, rarity) {
+  const list = (groupBySpecies(loadCards()).get(key) || []).filter(c => c.rarity === rarity)
+    .sort((a, b) => a.createdAt - b.createdAt).slice(0, 3);
+  if (list.length < 3) return;
+  const next = RARITIES[RARITIES.findIndex(r => r.id === rarity) + 1];
+  if (!confirm(`要把 3 張 ${rarity}「${speciesName(key)}」合成為 1 張 ${next.id} 嗎？原本的 3 張會消失。`)) return;
+  const date = new Date();
+  const fused = { ...fuseCards(list, date), id: newId(), no: nextNo(), createdAt: date.getTime() };
+  list.forEach(c => removeCard(c.id));
+  if (!addCard(fused)) { toast("儲存空間已滿，合成失敗"); list.forEach(c => addCard(c)); return; }
+  updateDexCount();
+  refreshDex();
+  await showCard(fused, { reveal: true, dex: true });
+}
+
+function refreshDex() {
+  if (!$("dexView").classList.contains("hidden")) renderDex();
+  if (openSpeciesKey) openSpecies(openSpeciesKey);
+}
+
 $("btnDex").onclick = () => { renderDex(); $("dexView").classList.remove("hidden"); };
-$("btnDexClose").onclick = () => $("dexView").classList.add("hidden");
+$("btnDexClose").onclick = () => { closeSpecies(); $("dexView").classList.add("hidden"); };
+$("btnSpClose").onclick = closeSpecies;
+document.querySelectorAll(".tabs .tab").forEach(t => t.onclick = () => { dexTab = t.dataset.tab; renderDex(); });
 document.querySelectorAll(".dex-sort .chip").forEach(b => b.onclick = () => {
   dexSort = b.dataset.sort;
   document.querySelectorAll(".dex-sort .chip").forEach(x => x.classList.toggle("on", x === b));
