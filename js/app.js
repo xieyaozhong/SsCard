@@ -207,7 +207,8 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- 卡片畫面 ----------
-let current = null, fromDex = false;
+let current = null, fromDex = false, flipTimer = null;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function openScanning(img) {
   const c = $("scanImg");
@@ -234,9 +235,14 @@ async function showCard(card, { reveal = false, dex = false } = {}) {
   const c3 = $("card3d");
   c3.style.transform = "";
   c3.classList.remove("flip-in");
+  clearTimeout(flipTimer);
   if (reveal) {
-    void c3.offsetWidth;
-    c3.classList.add("flip-in");
+    if (!reduceMotion) {
+      void c3.offsetWidth;
+      c3.classList.add("flip-in");
+      // 動畫結束（或瀏覽器沒播動畫）時一定翻回正面
+      flipTimer = setTimeout(() => c3.classList.remove("flip-in"), 1050);
+    }
     const r = rarityById(card.rarity);
     if (["SR", "SSR", "UR"].includes(card.rarity)) {
       setTimeout(() => {
@@ -275,6 +281,7 @@ function fillInfo(card) {
   opts.push({ key: "orig", text: orig.face ? "人物" : orig.label?.zh || "謎之物體", score: orig.face ? null : orig.label?.score });
   for (const g of card.guesses || []) {
     if (!orig.face && g.index === orig.label?.index) continue;
+    if (g.score < 0.01) continue;
     opts.push({ key: g.index, text: g.zh, score: g.score, g });
   }
   const isOrig = card.label?.index === orig.label?.index && !!card.face === !!orig.face;
