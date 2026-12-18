@@ -1,11 +1,11 @@
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=7";
-import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=7";
-import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards, mulberry32 } from "./cardgen.js?v=7";
-import { SPECIALS, SPECIAL_KINDS, checkSpecials, makeSpecialCard } from "./specials.js?v=7";
-import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText, catOfKey } from "./dex.js?v=7";
-import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=7";
-import { renderCard } from "./render.js?v=7";
-import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=7";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=8";
+import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=8";
+import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards, mulberry32 } from "./cardgen.js?v=8";
+import { SPECIALS, SPECIAL_KINDS, checkSpecials, makeSpecialCard } from "./specials.js?v=8";
+import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText, catOfKey } from "./dex.js?v=8";
+import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=8";
+import { renderCard } from "./render.js?v=8";
+import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=8";
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));

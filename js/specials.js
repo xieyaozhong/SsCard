@@ -1,5 +1,5 @@
 // 特殊卡：拍攝條件（現象）、收集成就、節日限定
-import { STAT_RANGES, mulberry32 } from "./cardgen.js?v=7";
+import { STAT_RANGES, mulberry32 } from "./cardgen.js?v=8";
 
 const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
