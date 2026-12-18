@@ -1,12 +1,19 @@
 // 卡片收藏（存在瀏覽器 localStorage）
+// 特殊卡用 pxFrom 指向觸發它的卡片圖，不重複儲存圖片，節省空間
 const KEY = "sscard.cards.v1";
 const NO_KEY = "sscard.counter.v1";
 
 export function loadCards() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+  let cards;
+  try { cards = JSON.parse(localStorage.getItem(KEY)) || []; } catch { cards = []; }
+  const pxById = new Map();
+  for (const c of cards) if (c.px) pxById.set(c.id, c.px);
+  for (const c of cards) if (c.pxFrom && !c.px) c.px = pxById.get(c.pxFrom) || "";
+  return cards;
 }
 function saveAll(cards) {
-  try { localStorage.setItem(KEY, JSON.stringify(cards)); return true; }
+  const slim = cards.map(c => (c.pxFrom ? { ...c, px: undefined } : c));
+  try { localStorage.setItem(KEY, JSON.stringify(slim)); return true; }
   catch (e) { console.warn(e); return false; }
 }
 export function nextNo() {
@@ -26,5 +33,11 @@ export function updateCard(card) {
   return saveAll(cards);
 }
 export function removeCard(id) {
-  saveAll(loadCards().filter(c => c.id !== id));
+  const cards = loadCards();
+  // 被刪除的卡如果是其他特殊卡的圖片來源，先把圖片複製過去
+  for (const c of cards) if (c.pxFrom === id) { delete c.pxFrom; }
+  saveAll(cards.filter(c => c.id !== id));
+}
+export function storageUsage() {
+  try { return (localStorage.getItem(KEY) || "").length * 2; } catch { return 0; }
 }

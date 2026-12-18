@@ -1,11 +1,11 @@
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=9";
-import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=9";
-import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards, mulberry32 } from "./cardgen.js?v=9";
-import { SPECIALS, SPECIAL_KINDS, SETS, checkSpecials, makeSpecialCard, collectionStats, setProgress } from "./specials.js?v=9";
-import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText, catOfKey } from "./dex.js?v=9";
-import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=9";
-import { renderCard, loadImage } from "./render.js?v=9";
-import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=9";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=10";
+import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=10";
+import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards, mulberry32, nextRarity, makeStats } from "./cardgen.js?v=10";
+import { SPECIALS, SPECIAL_KINDS, SETS, checkSpecials, makeSpecialCard, collectionStats, setProgress, luckyOf } from "./specials.js?v=10";
+import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText, catOfKey } from "./dex.js?v=10";
+import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=10";
+import { renderCard, loadImage } from "./render.js?v=10";
+import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=10";
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -164,6 +164,14 @@ async function capture(source, sw, sh, mirrored) {
     const [ai] = await Promise.all([recognize(aiCanvas), sleep(1300)]);
     const date = new Date();
     const gen = generateCard({ analysis, ai, date, seed, size: n, paletteId: pal.id });
+    const lucky = luckyOf(date);
+    if (!gen.face && gen.label?.index === lucky.index && localStorage.getItem(LUCKY_KEY) !== todayKey() && gen.rarity !== "UR") {
+      gen.rarity = nextRarity(gen.rarity);
+      gen.stats = makeStats({ a: analysis, rarity: gen.rarity, rng: mulberry32(seed) });
+      gen.reasons = ["今日幸運物", ...gen.reasons];
+      try { localStorage.setItem(LUCKY_KEY, todayKey()); } catch {}
+      setTimeout(updateLucky, 0);
+    }
     const card = { id: newId(), no: nextNo(), createdAt: date.getTime(), px, ...gen, shiny };
     if (shiny) card.reasons = ["異色出現", ...card.reasons];
     card.orig = { name: card.name, desc: card.desc, cat: card.cat, label: card.label, face: card.face };
@@ -361,6 +369,16 @@ function fillInfo(card, reveal = false) {
 }
 
 const SHINY_RATE = 0.05;
+const LUCKY_KEY = "sscard.lucky.v1";
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function updateLucky() {
+  const L = luckyOf(new Date());
+  const done = localStorage.getItem(LUCKY_KEY) === todayKey();
+  $("luckyItem").textContent = L.zh;
+  $("luckyColor").textContent = L.color;
+  $("luckyNote").textContent = done ? "今天已經找到了！明天再來" : "拍到它，稀有度提升一階";
+  $("luckyBar").classList.toggle("done", done);
+}
 let pendingSpecials = [];
 
 async function queueSpecials(base, analysis, date, event) {
@@ -379,6 +397,7 @@ async function queueSpecials(base, analysis, date, event) {
       } catch (e) { console.warn(e); }
     }
     const sp = { id: newId(), no: nextNo(), createdAt: date.getTime() + 1, ...makeSpecialCard(def, base, date, px) };
+    if (!px && base.id) sp.pxFrom = base.id; // 共用觸發卡的圖片，不重複儲存
     if (addCard(sp)) pendingSpecials.push(sp);
   }
 }
@@ -565,6 +584,7 @@ function renderDex() {
       h.textContent = `${kind}（${defs.filter(d => ownedSpecials.has(d.id)).length}/${defs.length}）`;
       box.appendChild(h);
       if (kind === "組合") { box.appendChild(setList(defs, cards, stats)); continue; }
+      if (kind === "日曆") { box.appendChild(calendarView(defs, cards)); continue; }
       const grid = document.createElement("div");
       grid.className = "dex-grid";
       for (const d of defs) {
@@ -630,6 +650,32 @@ function renderDex() {
   const frag = document.createDocumentFragment();
   for (const k of keys) frag.appendChild(entryTile(k, groups.get(k)));
   grid.appendChild(frag);
+}
+
+function calendarView(defs, cards) {
+  const wrap = document.createElement("div");
+  wrap.className = "cal-wrap";
+  const owned = new Map(cards.filter(c => c.special && c.special.startsWith("day_")).map(c => [c.special, c]));
+  const now = new Date(), tm = now.getMonth() + 1, td = now.getDate();
+  for (let m = 1; m <= 12; m++) {
+    const days = defs.filter(d => d.month === m);
+    const block = document.createElement("div");
+    block.className = "cal-month";
+    block.innerHTML = `<h4>${m} 月<span>${days.filter(d => owned.has(d.id)).length}/${days.length}</span></h4>`;
+    const grid = document.createElement("div");
+    grid.className = "cal-grid";
+    for (const d of days) {
+      const card = owned.get(d.id);
+      const cell = document.createElement(card ? "button" : "div");
+      cell.className = "cal-cell" + (card ? " got" : "") + (m === tm && d.day === td ? " today" : "") + (d.rarity !== "N" ? " r-" + d.rarity : "");
+      if (card) { cell.style.backgroundImage = `url(${card.px})`; cell.onclick = () => showCard(card, { dex: true }); }
+      cell.innerHTML = `<span>${d.day}</span>`;
+      grid.appendChild(cell);
+    }
+    block.appendChild(grid);
+    wrap.appendChild(block);
+  }
+  return wrap;
 }
 
 function setList(defs, cards, stats) {
@@ -846,5 +892,7 @@ function toast(msg) {
 // ---------- 啟動 ----------
 buildControls();
 updateDexCount();
+updateLucky();
+$("luckyBar").onclick = () => toast("每天都有不同的幸運物。拍到它，那張卡的稀有度會提升一階（每天一次），還能解鎖特殊卡「幸運降臨」！");
 initAI(setAiPill);
 startCamera();

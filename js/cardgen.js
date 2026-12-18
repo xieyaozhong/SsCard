@@ -1,5 +1,5 @@
 // 由辨識結果與影像分析產生：名字、稀有度、屬性、數值、說明
-import { colorName } from "./pixel.js?v=9";
+import { colorName } from "./pixel.js?v=10";
 
 export const RARITIES = [
   { id: "N", zh: "普通", stars: 1, color: "#a7adb7" },
@@ -93,7 +93,8 @@ export function makeName({ label, cat, element, rarity, tod, rng, accessory }) {
   if (cat === "mystery") pre = "";
   let name = pre + label;
   if (RARE_PREFIX[rarity]) {
-    const r = pick(rng, RARE_PREFIX[rarity]);
+    let r = pick(rng, RARE_PREFIX[rarity]);
+    if (r.endsWith("的") && name.includes("的")) r = r.slice(0, -1); // 避免「覺醒的月下的…」
     name = (name.length + r.length <= 12) ? r + name : r + label;
   }
   if (name.length > 12) name = label;

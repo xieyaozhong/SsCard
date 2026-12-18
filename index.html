@@ -13,7 +13,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
   <div class="app">
@@ -62,6 +62,10 @@
           <span>翻轉</span>
         </button>
       </div>
+      <button id="luckyBar" class="lucky">
+        <span class="lk-label">今日幸運物</span><b id="luckyItem"></b><span class="lk-sub">幸運色・<span id="luckyColor"></span></span>
+        <small id="luckyNote"></small>
+      </button>
       <input id="fileInput" type="file" accept="image/*" hidden>
     </section>
   </div>
@@ -143,7 +147,7 @@
         <p id="speciesEmpty" class="dex-empty hidden">沒有符合的圖鑑。</p>
       </section>
       <section id="tabSpecial" class="hidden">
-        <p class="hint">特殊卡會在符合條件時額外獲得：特別的拍攝情境、畫面色彩、時段與季節、收集成就、節日，以及集滿一組主題物種的組合卡。另外每張卡都有 5% 機率變成 ✦異色卡。</p>
+        <p class="hint">特殊卡會在符合條件時額外獲得：拍攝情境、畫面色彩、時段與季節、節日、二十四節氣、星座、每一天的日曆卡、收集成就與類別大師，以及集滿一組主題物種的組合卡。另外每張卡都有 5% 機率變成 ✦異色卡。</p>
         <div id="spKindChips" class="chips wrap"></div>
         <div id="specialList"></div>
       </section>
@@ -179,6 +183,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script type="module" src="js/app.js?v=9"></script>
+  <script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>

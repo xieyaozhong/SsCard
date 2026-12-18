@@ -1,5 +1,6 @@
 // 特殊卡：現象、色彩、時光、成就、節日、組合
-import { STAT_RANGES, mulberry32 } from "./cardgen.js?v=9";
+import { STAT_RANGES, mulberry32, CATS, ELEMENTS } from "./cardgen.js?v=10";
+import { SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=10";
 
 const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -16,6 +17,70 @@ const isNight = t => t === "night" || t === "midnight";
 const vivid = a => a.hueStrength > 0.2 && a.sat > 0.35;
 // 五月第二個星期日
 const isMothersDay = d => d.getMonth() === 4 && d.getDay() === 0 && d.getDate() >= 8 && d.getDate() <= 14;
+
+// ---- 日曆：每一天一張；每天有幸運色與幸運物 ----
+const LUCKY_COLORS = ["琥珀", "珊瑚紅", "薄荷綠", "天空藍", "薰衣草紫", "檸檬黃", "櫻花粉", "海軍藍", "橄欖綠", "奶茶棕", "銀灰", "象牙白"];
+const LUCKY_ITEMS = [487, 620, 504, 968, 898, 879, 414, 999, 409, 508, 673, 851, 670, 954, 950, 951, 949, 963, 928, 967, 418, 767, 850, 470, 770,
+  610, 608, 836, 545, 760, 651, 882, 589, 937, 947, 1056, 1058, 1039, 761, 664, 846, 883, 917, 1073, 737, 505, 849, 909, 567, 813, 892, 531, 806, 1079, 1076, 1028];
+const dayHash = (m, d) => { let h = m * 131 + d * 7919; h = Math.imul(h ^ (h >>> 13), 2654435761); return (h ^ (h >>> 16)) >>> 0; };
+export function luckyOf(date) {
+  const m = date.getMonth() + 1, d = date.getDate(), h = dayHash(m, d);
+  const index = LUCKY_ITEMS[h % LUCKY_ITEMS.length];
+  return { index, zh: zhName(index), color: LUCKY_COLORS[(h >>> 8) % LUCKY_COLORS.length] };
+}
+const DAYS_IN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const CALENDAR = [];
+for (let m = 1; m <= 12; m++) for (let d = 1; d <= DAYS_IN[m - 1]; d++) {
+  const L = luckyOf(new Date(2028, m - 1, d));
+  CALENDAR.push({ id: `day_${m}_${d}`, kind: "日曆", name: `${m}月${d}日`, month: m, day: d,
+    rarity: m === 2 && d === 29 ? "SSR" : d === 1 ? "R" : "N", hint: `${m}/${d} 拍照`,
+    lore: m === 2 && d === 29 ? "四年才出現一次的 2 月 29 日！能拿到這張卡的人非常幸運。" : `在 ${m} 月 ${d} 日留下的紀念卡。這一天的幸運色是${L.color}，幸運物是「${L.zh}」。`,
+    test: c => c.date.getMonth() + 1 === m && c.date.getDate() === d });
+}
+
+// ---- 二十四節氣（前後一天內都算）----
+const TERMS = [["立春", ["2/3", "2/4"], "春天的第一天，萬物開始甦醒。"], ["雨水", ["2/18", "2/19"], "雨量漸漸變多，大地開始濕潤。"],
+  ["驚蟄", ["3/5", "3/6"], "春雷響起，驚醒了在土裡冬眠的蟲子。"], ["春分", ["3/20", "3/21"], "白天和黑夜一樣長，春天正好過了一半。"],
+  ["清明", ["4/4", "4/5"], "天氣清爽明朗，是踏青與掃墓的時節。"], ["穀雨", ["4/19", "4/20"], "雨水滋潤穀物，是春天最後一個節氣。"],
+  ["立夏", ["5/5", "5/6"], "夏天正式開始，氣溫漸漸升高。"], ["小滿", ["5/20", "5/21"], "穀物的顆粒開始飽滿，但還沒完全成熟。"],
+  ["芒種", ["6/5", "6/6"], "有芒的穀物成熟了，也是忙著播種的時候。"], ["夏至", ["6/21", "6/22"], "一年中白天最長的一天，太陽爬得最高。"],
+  ["小暑", ["7/6", "7/7"], "天氣開始炎熱，但還不是最熱的時候。"], ["大暑", ["7/22", "7/23"], "一年中最熱的時節，記得多喝水！"],
+  ["立秋", ["8/7", "8/8"], "秋天開始了，雖然暑氣還沒完全退去。"], ["處暑", ["8/22", "8/23"], "「處」是結束的意思，炎熱的暑氣即將退場。"],
+  ["白露", ["9/7", "9/8"], "夜裡變涼，清晨的草葉上凝結了白色露珠。"], ["秋分", ["9/22", "9/23"], "白天和黑夜再次一樣長，秋天過了一半。"],
+  ["寒露", ["10/8", "10/9"], "露水變得更冷，快要凝結成霜了。"], ["霜降", ["10/23", "10/24"], "天氣漸冷，開始出現霜。"],
+  ["立冬", ["11/7", "11/8"], "冬天開始了，台灣習俗會在這天吃補。"], ["小雪", ["11/22", "11/23"], "北方開始下起小雪。"],
+  ["大雪", ["12/6", "12/7"], "雪下得更大了，天氣越來越冷。"], ["冬至", ["12/21", "12/22"], "一年中夜晚最長的一天，習俗要吃湯圓。"],
+  ["小寒", ["1/5", "1/6"], "開始進入一年中最寒冷的時段。"], ["大寒", ["1/20", "1/21"], "一年中最冷的時候，也是最後一個節氣。"]]
+  .map(([name, days, lore], i) => ({ id: "term_" + i, kind: "節氣", name, rarity: ["春分", "夏至", "秋分", "冬至"].includes(name) ? "SR" : "R",
+    hint: `${name}（約 ${days.join(" 或 ")}）拍照`, lore: `二十四節氣・${name}。${lore}`, test: c => days.includes(md(c.date)) }));
+
+// ---- 十二星座 ----
+const ZODIAC = [["牡羊座", [3, 21], [4, 19], "熱情又勇敢，總是第一個衝向新冒險。"], ["金牛座", [4, 20], [5, 20], "穩重踏實，懂得享受美食與生活。"],
+  ["雙子座", [5, 21], [6, 21], "好奇心旺盛，腦袋裡總有說不完的點子。"], ["巨蟹座", [6, 22], [7, 22], "溫柔體貼，把家人和朋友放在心上。"],
+  ["獅子座", [7, 23], [8, 22], "自信耀眼，天生就是舞台上的主角。"], ["處女座", [8, 23], [9, 22], "細心又講究，任何細節都逃不過他的眼睛。"],
+  ["天秤座", [9, 23], [10, 23], "優雅和諧，最懂得欣賞美的事物。"], ["天蠍座", [10, 24], [11, 22], "神秘而專注，一旦決定就會全力以赴。"],
+  ["射手座", [11, 23], [12, 21], "熱愛自由與旅行，總在尋找遠方的風景。"], ["摩羯座", [12, 22], [1, 19], "腳踏實地，一步一步朝目標前進。"],
+  ["水瓶座", [1, 20], [2, 18], "獨立又有創意，想法常常走在時代前面。"], ["雙魚座", [2, 19], [3, 20], "浪漫又富有想像力，心思像海一樣深。"]]
+  .map(([name, a, b, lore], i) => {
+    const v = d => (d.getMonth() + 1) * 100 + d.getDate(), lo = a[0] * 100 + a[1], hi = b[0] * 100 + b[1];
+    return { id: "zodiac_" + i, kind: "星座", name, rarity: "R", hint: `在${name}期間（${a.join("/")}–${b.join("/")}）拍照`,
+      lore: `${name}的守護卡。${lore}`, test: c => (lo <= hi ? v(c.date) >= lo && v(c.date) <= hi : v(c.date) >= lo || v(c.date) <= hi) };
+  });
+
+// ---- 大師：各類別與各屬性的收集階段 ----
+const CAT_TOTAL = {};
+for (const k of SPECIES_KEYS) { const c = k === "p" ? "person" : categoryOf(+k); CAT_TOTAL[c] = (CAT_TOTAL[c] || 0) + 1; }
+const CAT_MASTERY = Object.entries(CAT_TOTAL).flatMap(([cat, total]) => {
+  const t2 = Math.min(Math.max(5, Math.ceil(total * 0.25)), total - 1), t1 = Math.max(1, Math.min(3, t2 - 1));
+  const zh = CATS[cat];
+  return [[t1, "見習生", "R", `踏進了${zh}的世界，開始認識牠們的不同。`], [t2, "達人", "SR", `對${zh}已經相當熟悉，能分辨許多不同的種類。`], [total, "大師", "UR", `收集了全部的${zh}！你是這個領域真正的大師。`]]
+    .map(([n, title, rarity, lore], i) => ({ id: `master_${cat}_${i}`, kind: "大師", name: `${zh}${title}`, rarity, hint: `發現 ${n} 種${zh}${i === 2 ? "（全部）" : ""}`,
+      lore, test: c => (c.stats.byCat[cat] || 0) >= n }));
+});
+const EL_MASTERY = Object.entries(ELEMENTS).flatMap(([el, info]) =>
+  [[10, "之使者", "R"], [30, "之守護者", "SR"], [100, "之王", "SSR"]].map(([n, title, rarity], i) => ({
+    id: `elem_${el}_${i}`, kind: "大師", name: `${info.zh}${title}`, rarity, hint: `收集 ${n} 張${info.zh}屬性的卡`,
+    lore: `${info.zh}屬性的力量在你身邊聚集。已經收集了 ${n} 張${info.zh}屬性的卡片。`, test: c => (c.stats.byElement[el] || 0) >= n })));
 
 // ---- 組合：集滿一組物種（鍵為物種代碼；{cat, count} 表示該類別任 N 種）----
 const r = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
@@ -224,6 +289,11 @@ export const SPECIALS = [
   { id: "solstice", kind: "節日", name: "冬至湯圓", rarity: "R", hint: "冬至（12/21–12/22）拍照",
     lore: "一年之中夜晚最長的一天，吃碗湯圓暖暖身子。", test: c => ["12/21", "12/22"].includes(md(c.date)) },
 
+  { id: "lucky", kind: "現象", name: "幸運降臨", rarity: "SSR", hint: "拍到「今日幸運物」",
+    lore: "今天的幸運物被你找到了！好運會跟著這張卡一起留下來。", test: c => c.card.label?.index === luckyOf(c.date).index && !c.card.face },
+  { id: "sp150", kind: "成就", name: "特殊卡傳奇", rarity: "UR", hint: "擁有 150 張特殊卡",
+    lore: "一百五十張特殊卡，每一張都是一段特別的回憶。", test: c => c.stats.specials >= 150 },
+  ...TERMS, ...ZODIAC, ...CALENDAR, ...CAT_MASTERY, ...EL_MASTERY,
   // ---- 組合 ----
   ...SETS.map(s => ({
     id: s.id, kind: "組合", name: s.name, rarity: s.rarity, set: s,
@@ -232,17 +302,18 @@ export const SPECIALS = [
     test: c => setProgress(s, c.stats).every(p => p.done),
   })),
 ];
-export const SPECIAL_KINDS = ["現象", "色彩", "時光", "成就", "節日", "組合"];
+export const SPECIAL_KINDS = ["現象", "色彩", "時光", "節日", "節氣", "星座", "日曆", "成就", "大師", "組合"];
 export const specialById = id => SPECIALS.find(s => s.id === id);
 
 // 收集統計（不含特殊卡）
 export function collectionStats(cards, speciesKey) {
   const normal = cards.filter(c => !c.special);
-  const keys = new Set(), byCatSets = {}, elements = new Set(), days = new Set(), shiny = new Set(), catOf = {};
+  const keys = new Set(), byCatSets = {}, elements = new Set(), days = new Set(), shiny = new Set(), catOf = {}, byElement = {};
   let ur = 0;
   for (const c of normal) {
     const k = speciesKey(c);
     elements.add(c.element);
+    byElement[c.element] = (byElement[c.element] || 0) + 1;
     days.add(dayKey(new Date(c.createdAt)));
     if (c.rarity === "UR") ur++;
     if (k === "m") continue;
@@ -254,7 +325,7 @@ export function collectionStats(cards, speciesKey) {
   const specials = cards.filter(c => c.special);
   const byCat = Object.fromEntries(Object.entries(byCatSets).map(([k, v]) => [k, v.size]));
   return {
-    shots: normal.length, species: keys.size, keys, catOf, byCat, elements: elements.size, days: days.size, ur,
+    shots: normal.length, species: keys.size, keys, catOf, byCat, byElement, elements: elements.size, days: days.size, ur,
     shinySpecies: shiny.size, catsFound: Object.keys(byCat).length,
     specials: specials.length,
     colors: specials.filter(c => c.special.startsWith("color_")).length,
