@@ -13,7 +13,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
   <div class="app">
@@ -96,6 +96,7 @@
           <button id="btnShare" class="btn ghost">儲存圖片</button>
           <button id="btnDelete" class="btn ghost danger">丟棄</button>
           <button id="btnClose" class="btn">繼續拍</button>
+          <button id="btnTakeAll" class="btn ghost wide hidden">全部收下，之後在圖鑑看</button>
         </div>
       </div>
     </div>
@@ -142,7 +143,8 @@
         <p id="speciesEmpty" class="dex-empty hidden">沒有符合的圖鑑。</p>
       </section>
       <section id="tabSpecial" class="hidden">
-        <p class="hint">特殊卡會在符合條件時額外獲得：特別的拍攝情境、收集成就，或節日當天拍照。另外每張卡都有 5% 機率變成 ✦異色卡。</p>
+        <p class="hint">特殊卡會在符合條件時額外獲得：特別的拍攝情境、畫面色彩、時段與季節、收集成就、節日，以及集滿一組主題物種的組合卡。另外每張卡都有 5% 機率變成 ✦異色卡。</p>
+        <div id="spKindChips" class="chips wrap"></div>
         <div id="specialList"></div>
       </section>
     </div>
@@ -177,6 +179,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script type="module" src="js/app.js?v=8"></script>
+  <script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>
