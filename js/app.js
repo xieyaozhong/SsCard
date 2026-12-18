@@ -3,6 +3,7 @@ import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./
 import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards, mulberry32 } from "./cardgen.js?v=7";
 import { SPECIALS, SPECIAL_KINDS, checkSpecials, makeSpecialCard } from "./specials.js?v=7";
 import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText, catOfKey } from "./dex.js?v=7";
+import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=7";
 import { renderCard } from "./render.js?v=7";
 import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=7";
 
@@ -575,24 +576,25 @@ function renderDex() {
   grid.innerHTML = "";
   $("speciesEmpty").classList.toggle("hidden", keys.length > 0);
   const frag = document.createDocumentFragment();
-  for (const k of keys) {
-    const list = groups.get(k);
-    const b = document.createElement("button");
-    b.className = "entry-tile" + (list ? "" : " missing");
-    const no = `<span class="no">${String(dexNo(k)).padStart(4, "0")}</span>`;
-    if (list) {
-      const best = [...list].sort(byRank)[0];
-      b.style.setProperty("--bc", rarityById(best.rarity).color);
-      b.innerHTML = `${no}<img src="${best.px}" alt="" loading="lazy"><span class="nm"></span>${list.some(c => c.shiny) ? '<span class="sh">✦</span>' : ""}`;
-      b.querySelector(".nm").textContent = entryName(k);
-    } else {
-      b.innerHTML = `${no}<div class="q">？</div><span class="nm"></span>`;
-      b.querySelector(".nm").textContent = settings.hints ? entryName(k) : "？？？";
-    }
-    b.onclick = () => openEntry(k);
-    frag.appendChild(b);
-  }
+  for (const k of keys) frag.appendChild(entryTile(k, groups.get(k)));
   grid.appendChild(frag);
+}
+
+function entryTile(k, list) {
+  const b = document.createElement("button");
+  b.className = "entry-tile" + (list ? "" : " missing");
+  const no = `<span class="no">${String(dexNo(k)).padStart(4, "0")}</span>`;
+  if (list) {
+    const best = [...list].sort(byRank)[0];
+    b.style.setProperty("--bc", rarityById(best.rarity).color);
+    b.innerHTML = `${no}<img src="${best.px}" alt="" loading="lazy"><span class="nm"></span>${list.some(c => c.shiny) ? '<span class="sh">✦</span>' : ""}`;
+    b.querySelector(".nm").textContent = entryName(k);
+  } else {
+    b.innerHTML = `${no}<div class="q">？</div><span class="nm"></span>`;
+    b.querySelector(".nm").textContent = settings.hints ? entryName(k) : "？？？";
+  }
+  b.onclick = () => openEntry(k);
+  return b;
 }
 
 // 圖鑑頁
@@ -636,6 +638,35 @@ function openEntry(key) {
   }
   $("entryText").textContent = found ? entryText(key)
     : settings.hints ? `還沒拍到「${entryName(key)}」。找找看身邊有沒有吧！` : "還沒拍到這個物種。開啟「提示」可以看到它的名字。";
+  // 小知識：拍到後解鎖
+  const cat = SPECIES_CAT.get(key);
+  const fact = $("entryFact");
+  fact.innerHTML = "";
+  const fl = document.createElement("b");
+  fl.textContent = found ? "小知識" : "小知識（未解鎖）";
+  const ft = document.createElement("span");
+  ft.textContent = found ? (FACTS[key] || entryText(key, 1)) : "拍到這個物種後，就能解鎖它的小知識。";
+  fact.append(fl, ft);
+  fact.classList.toggle("locked", !found);
+  const info = $("entryInfo");
+  info.innerHTML = "";
+  const diff = difficulty(key, cat);
+  for (const [k, v] of [["常見地點", WHERE[cat] || "—"], ["發現難度", starText(diff)], ["拍攝技巧", TIPS[cat] || "—"]]) {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    if (k === "發現難度") dd.className = "stars d" + diff;
+    info.append(dt, dd);
+  }
+  // 同類別的鄰居（前後各兩個）
+  const groupsNow = groupBySpecies(loadCards());
+  const idx = DEX_ORDER.indexOf(key);
+  const near = $("entryNear");
+  near.innerHTML = "";
+  for (const d of [-2, -1, 1, 2]) {
+    const k2 = DEX_ORDER[idx + d];
+    if (k2 && SPECIES_CAT.get(k2) === cat) near.appendChild(entryTile(k2, groupsNow.get(k2)));
+  }
+  near.previousElementSibling.classList.toggle("hidden", !near.children.length);
   const rar = $("entryRar");
   rar.innerHTML = found ? RARITIES.map(r => {
     const n = list.filter(c => c.rarity === r.id).length;

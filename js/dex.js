@@ -41,8 +41,8 @@ const TEXT = {
   sport: ["{n}和運動有關，陪伴無數人流下汗水。", "使用{n}之前，記得先好好暖身。"],
   item: ["{n}是生活中常見的物品，雖然平凡卻不可或缺。", "{n}的設計經過長時間的演變，才成為現在的樣子。", "仔細看看{n}，或許會發現以前沒注意到的細節。"],
 };
-export function entryText(k) {
+export function entryText(k, offset = 0) {
   const pool = TEXT[catOfKey(k)] || TEXT.item;
-  const i = Math.abs(keyNum(k) * 7 + 3) % pool.length;
+  const i = Math.abs(keyNum(k) * 7 + 3 + offset) % pool.length;
   return pool[i].replace("{n}", entryName(k));
 }
