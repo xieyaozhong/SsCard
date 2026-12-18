@@ -1,8 +1,8 @@
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage } from "./pixel.js?v=4";
-import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=4";
-import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards } from "./cardgen.js?v=4";
-import { renderCard } from "./render.js?v=4";
-import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=4";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage } from "./pixel.js?v=5";
+import { initAI, recognize, aiState, SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=5";
+import { generateCard, relabel, rarityById, RARITIES, CATS, speciesKey, fuseCards } from "./cardgen.js?v=5";
+import { renderCard } from "./render.js?v=5";
+import { loadCards, addCard, updateCard, removeCard, nextNo } from "./store.js?v=5";
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));

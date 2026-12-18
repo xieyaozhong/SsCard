@@ -1,5 +1,5 @@
 // 把卡片資料畫成 600×900（實際 2 倍解析度）的像素風卡片
-import { rarityById, ELEMENTS, CATS } from "./cardgen.js?v=4";
+import { rarityById, ELEMENTS, CATS } from "./cardgen.js?v=5";
 
 export const FONT = 'Cubic11, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
 export const W = 600, H = 900, SCALE = 2;

@@ -2,7 +2,7 @@
 // - EfficientNet-Lite2：ImageNet 1000 類細分類
 // - EfficientDet-Lite0：COCO 80 類物件偵測，用來找出主角、校正分類
 // - BlazeFace：臉部偵測，用來判斷人物卡
-import { LABELS_ZH, LABELS_EN } from "./labels.js?v=4";
+import { LABELS_ZH, LABELS_EN } from "./labels.js?v=5";
 
 const MP_VER = "0.10.21";
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
@@ -276,7 +276,10 @@ export async function recognize(canvas, waitMs = 15000) {
   if (main && main.name !== "person") {
     const [en, zh, cat, spec] = COCO_LIST[main.id];
     const ok = t => compatible(spec, t.index);
-    if (!(top[0] && ok(top[0]))) {
+    if (top[0] && ok(top[0])) {
+      // 偵測與分類一致：信心度一起考量
+      top[0].score = Math.max(top[0].score, (top[0].score + main.score) / 2);
+    } else {
       const bi = top.findIndex(t => ok(t) && t.score >= 0.03);
       const strongTop = top[0] && top[0].score >= 0.55;
       if (bi > 0 && main.score >= 0.4) {
