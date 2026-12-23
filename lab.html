@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset="utf-8"><title>lab</title><pre id="o">…</pre><script type="module">
+import * as ai from "./js/ai-lab.js?v=12";
+window.ai = ai; window.log = []; const q = new URLSearchParams(location.search);
+ai.onAI(s => { window.st = s; document.getElementById("o").textContent = JSON.stringify(s, null, 1); });
+await ai.initAI({ gpu: q.get("gpu") !== "0" }); window.ready = true;
+</script>
