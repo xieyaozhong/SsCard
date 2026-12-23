@@ -1,25 +1,25 @@
 // 小遊戲：限時尋寶、像素猜謎、翻牌記憶、好友對戰
-import { TARGETS } from "./targets.js?v=12";
-import { aiState, aiStatus, initAI, recognize, grab, zhName, categoryOf, enNameOf, canonIndex, SPECIES_KEYS } from "./ai.js?v=12";
-import { startCamera, pauseCamera, setLook, snapBest, camOn } from "./camera.js?v=12";
-import { pixelate, mint } from "./capture.js?v=12";
-import { imageDataToDataURL, medianCut } from "./pixel.js?v=12";
-import { FACTS } from "./dexinfo.js?v=12";
-import { SPECIALS } from "./specials.js?v=12";
-import { MONSTERS, FAMILIES, monsterPx, monsterById, monsterStats } from "./monsters.js?v=12";
-import { ELEMENTS, CATS, RARITIES, STAT_RANGES, speciesKey } from "./cardgen.js?v=12";
-import { BEATS, power, maxLv } from "./battle.js?v=12";
-import { CHAPTERS } from "./adventure.js?v=12";
-import { battle, artSrc } from "./battleview.js?v=12";
-import { loadCards } from "./store.js?v=12";
-import { loadImage } from "./render.js?v=12";
-import { openStage, closeStage, head, result, getTeam, monTile } from "./play.js?v=12";
-import { showCard } from "./cardview.js?v=12";
-import { grantSpecials } from "./collect.js?v=12";
-import { track } from "./tasks.js?v=12";
-import { P, save, addCoins } from "./player.js?v=12";
-import { icon } from "./art.js?v=12";
-import { el, btn, toast, dialog, ask, sfx, sleep, buzz, dayKey } from "./ui.js?v=12";
+import { TARGETS } from "./targets.js?v=13";
+import { aiState, aiStatus, initAI, liveDeep, recognize, grab, zhName, categoryOf, enNameOf, canonIndex, SPECIES_KEYS } from "./ai.js?v=13";
+import { startCamera, pauseCamera, setLook, snapBest, camOn } from "./camera.js?v=13";
+import { pixelate, mint } from "./capture.js?v=13";
+import { imageDataToDataURL, medianCut } from "./pixel.js?v=13";
+import { FACTS } from "./dexinfo.js?v=13";
+import { SPECIALS } from "./specials.js?v=13";
+import { MONSTERS, FAMILIES, monsterPx, monsterById, monsterStats } from "./monsters.js?v=13";
+import { ELEMENTS, CATS, RARITIES, STAT_RANGES, speciesKey } from "./cardgen.js?v=13";
+import { BEATS, power, maxLv } from "./battle.js?v=13";
+import { CHAPTERS } from "./adventure.js?v=13";
+import { battle, artSrc } from "./battleview.js?v=13";
+import { loadCards } from "./store.js?v=13";
+import { loadImage } from "./render.js?v=13";
+import { openStage, closeStage, head, result, getTeam, monTile } from "./play.js?v=13";
+import { showCard } from "./cardview.js?v=13";
+import { grantSpecials } from "./collect.js?v=13";
+import { track } from "./tasks.js?v=13";
+import { P, save, addCoins } from "./player.js?v=13";
+import { icon } from "./art.js?v=13";
+import { el, btn, toast, dialog, ask, sfx, sleep, buzz, dayKey } from "./ui.js?v=13";
 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pickN = (a, n) => shuffle(a).slice(0, n);
@@ -39,7 +39,7 @@ export function startHunt() {
 }
 async function hunt(mode) {
   if (aiState() !== "ready") { toast("AI 還在載入，請稍等一下再開始"); return; }
-  const pro = aiStatus().pro === "ready", rule = HUNTS.find(h => h[0] === mode), list = pickN(TARGETS.filter(t => rule[3](t) && (pro || t.base.length)), 6).map(t => ({ t, got: null, streak: 0 })), cv = document.createElement("canvas"); cv.width = cv.height = 64; cv.style.cssText = "width:100%;height:100%;image-rendering:pixelated;display:block";
+  const pro = liveDeep(), rule = HUNTS.find(h => h[0] === mode), list = pickN(TARGETS.filter(t => rule[3](t) && (pro || t.base.length)), 6).map(t => ({ t, got: null, streak: 0 })), cv = document.createElement("canvas"); cv.width = cv.height = 64; cv.style.cssText = "width:100%;height:100%;image-rendering:pixelated;display:block";
   const msg = el("div.cam-msg.hidden", el("p"), btn("離開", () => finish(true))), timer = el("div.timer", "120"), seen = el("div.seen", "把鏡頭對準東西…"), grid = el("div.hunt-list"), tag = el("div.live-tag.hidden", el("b"), el("small"));
   let left = 120, over = false, last = performance.now(), found = [];
   const draw = near => grid.replaceChildren(...list.map(x => el("div", { className: x.got ? "got" : near === x ? "near" : "" }, x.got ? "✓" : "・", el("span", x.t.name), x.got && el("img", { src: x.got.url, alt: "" }))));
@@ -51,7 +51,7 @@ async function hunt(mode) {
     if (over) return; const top = r.top[0]; tag.classList.toggle("hidden", !top || top.score < 0.12); if (top) { tag.children[0].textContent = top.zh; tag.children[1].textContent = `${Math.round(top.score * 100)}%`; }
     let near = null, best = 0; for (const x of list) { if (x.got) continue; let s = 0, b = null; for (const g of r.top) if (x.t.keys.has(canonIndex(g.index))) { s += g.score; if (!b || g.score > b.score) b = g; } x.streak = s > 0.3 ? x.streak + 1 : 0; if (s > best && s > 0.14) { best = s; near = x; } if (s > 0.62 || x.streak >= 2) { await take(x, b); return; } }
     draw(near); seen.replaceChildren(near ? el("b", `好像是「${near.t.name}」，再靠近一點！`) : "把鏡頭對準東西，讓它佔滿畫面");
-  }, 320);
+  }, 320, true);
   async function take(x, guess) {
     if (x.got || over || !camOn()) return; x.got = { url: "" }; const c = await snapBest(1), px = pixelate(c, 0, 0, c.width); x.got = { c, guess, url: imageDataToDataURL(px.img) }; found.push(x); left += 8; sfx("found"); buzz(40); draw(); seen.replaceChildren(el("b", { style: { color: "#7ee07a" } }, `找到「${x.t.name}」了！+8 秒`)); if (found.length === list.length) { await sleep(700); finish(false); }
   }

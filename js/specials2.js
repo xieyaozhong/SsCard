@@ -1,10 +1,10 @@
 // 第二批特殊卡：生肖、曆法、紀念日、工匠、冒險、挑戰、怪獸大師、更多組合
-import { EDIBLE, GREEN, VIEW } from "./cardgen.js?v=12";
-import { keyByZh } from "./ai.js?v=12";
-import { EXTRA } from "./vocab.js?v=12";
-import { PALETTES, SIZES } from "./pixel.js?v=12";
-import { CHAPTERS, STAGES_PER } from "./adventure.js?v=12";
-import { BOSSES, FAMILIES, MONSTERS } from "./monsters.js?v=12";
+import { EDIBLE, GREEN, VIEW } from "./cardgen.js?v=13";
+import { keyByZh } from "./ai.js?v=13";
+import { EXTRA } from "./vocab.js?v=13";
+import { PALETTES, SIZES } from "./pixel.js?v=13";
+import { CHAPTERS, STAGES_PER } from "./adventure.js?v=13";
+import { BOSSES, FAMILIES, MONSTERS } from "./monsters.js?v=13";
 
 const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
 const Z = s => s.split(" ").filter(Boolean).map(z => { const k = keyByZh(z); if (k == null) console.warn("找不到物種", z); return k == null ? "" : String(k); });

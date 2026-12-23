@@ -1,8 +1,8 @@
 // 相機：串流控制、像素預覽、即時辨識、挑最清楚的一張
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut } from "./pixel.js?v=12";
-import { grab, liveLook, resetLive, aiState } from "./ai.js?v=12";
-import { $, el, btn, dialog, sfx } from "./ui.js?v=12";
-import { icon } from "./art.js?v=12";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut } from "./pixel.js?v=13";
+import { grab, liveLook, resetLive, aiState } from "./ai.js?v=13";
+import { $, el, btn, dialog, sfx } from "./ui.js?v=13";
+import { icon } from "./art.js?v=13";
 
 // ---------- 設定 ----------
 const SKEY = "sscard.settings.v2";
@@ -76,14 +76,15 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- 即時辨識 ----------
 let lookAt = 0, looking = false, onLook = null, gap = 700, shown = null, hold = false;
-export const setLook = (fn, fastest = 700) => { onLook = fn; gap = fastest; lookAt = 0; };
+let deep = false;
+export const setLook = (fn, fastest = 700, useDeep = false) => { onLook = fn; gap = fastest; deep = useDeep; lookAt = 0; };
 export const holdLook = v => { hold = v; };
 async function lookTick(t) {
   if (!onLook || looking || hold || t < lookAt || aiState() !== "ready") return;
   looking = true;
   try {
-    const { w, h } = camSource(), s = Math.min(w, h), r = await liveLook(grab(video, (w - s) / 2, (h - s) / 2, s, 320, false));
-    if (r && onLook && running) onLook(r); lookAt = performance.now() + Math.max(gap, (r?.ms || 200) * 1.6);
+    const { w, h } = camSource(), s = Math.min(w, h), r = await liveLook(grab(video, (w - s) / 2, (h - s) / 2, s, 320, false), deep);
+    if (r && onLook && running) onLook(r); lookAt = performance.now() + Math.max(gap, (r?.ms || 200) * (deep ? 0.6 : 1.6));
   } finally { looking = false; }
 }
 // 穩定的主要標籤：分數要夠高，而且連續兩次都是它才換掉

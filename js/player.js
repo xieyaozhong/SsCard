@@ -1,6 +1,6 @@
 // 玩家進度：金幣、隊伍、冒險進度、任務、各玩法紀錄（localStorage，很小）
-import { dayKey } from "./ui.js?v=12";
-import { freeOld } from "./store.js?v=12";
+import { dayKey } from "./ui.js?v=13";
+import { freeOld } from "./store.js?v=13";
 const KEY = "sscard.player.v1";
 const fresh = () => ({
   v: 1, coins: 60, name: "", team: [], sound: true, auto: false, fast: false, live: true,

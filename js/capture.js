@@ -1,15 +1,15 @@
 // 拍照 → 辨識 → 產生卡片
-import { sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=12";
-import { grab, recognize, findMain, SPECIES_KEYS } from "./ai.js?v=12";
-import { generateCard, speciesKey, mulberry32, nextRarity, makeStats } from "./cardgen.js?v=12";
-import { isLucky, luckyOf } from "./specials.js?v=12";
-import { loadCards, addCard, nextNo, keepStorage } from "./store.js?v=12";
-import { settings, currentPal, snapBest, camOn, holdLook } from "./camera.js?v=12";
-import { grantSpecials, recall, packVec, discoveredCount } from "./collect.js?v=12";
-import { openScanning, showCard, hideCardView } from "./cardview.js?v=12";
-import { P, save, addCoins } from "./player.js?v=12";
-import { track } from "./tasks.js?v=12";
-import { $, sleep, newId, toast, sfx, dayKey, emit } from "./ui.js?v=12";
+import { sampleSquare, enhance, quantize, medianCut, analyze, imageDataToDataURL, hashImage, hueShift } from "./pixel.js?v=13";
+import { grab, recognize, findMain, SPECIES_KEYS } from "./ai.js?v=13";
+import { generateCard, speciesKey, mulberry32, nextRarity, makeStats } from "./cardgen.js?v=13";
+import { isLucky, luckyOf } from "./specials.js?v=13";
+import { loadCards, addCard, nextNo, keepStorage } from "./store.js?v=13";
+import { settings, currentPal, snapBest, camOn, holdLook } from "./camera.js?v=13";
+import { grantSpecials, recall, packVec, discoveredCount } from "./collect.js?v=13";
+import { openScanning, showCard, hideCardView } from "./cardview.js?v=13";
+import { P, save, addCoins } from "./player.js?v=13";
+import { track } from "./tasks.js?v=13";
+import { $, sleep, newId, toast, sfx, dayKey, emit } from "./ui.js?v=13";
 
 export const SHINY_RATE = 0.05, LUCKY_KEY = "sscard.lucky.v1";
 const COINS = { N: 4, R: 6, SR: 14, SSR: 35, UR: 90 };

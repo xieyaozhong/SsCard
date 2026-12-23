@@ -1,22 +1,22 @@
 // 進入點：啟動資料、分頁導覽、相機與即時辨識、商店動作
-import { initAI, onAI, aiState, canonIndex } from "./ai.js?v=12";
-import { hueShift, imageDataToDataURL } from "./pixel.js?v=12";
-import { luckyOf } from "./specials.js?v=12";
-import { likeKeys } from "./targets.js?v=12";
-import { initStore, setStoreError, loadCards, updateCard, storeMode, keepStorage } from "./store.js?v=12";
-import { settings, updateStyleText, openStyle, startCamera, pauseCamera, flipCamera, setLook, stableLabel } from "./camera.js?v=12";
-import { shutter, fromFile, updateLucky } from "./capture.js?v=12";
-import { artOf, hasSpecies, grantMonster, grantSpecials } from "./collect.js?v=12";
-import { renderDex, closeEntry, goDexTab } from "./dexview.js?v=12";
-import { showCard, cardOpen, closeCard } from "./cardview.js?v=12";
-import { renderPlay, pickCards } from "./play.js?v=12";
-import { checkDuelLink } from "./games.js?v=12";
-import { renderTasks, renderPeek, claimable, setShopApi, checkIn, packMonster, ensureDaily, track } from "./tasks.js?v=12";
-import { renderMe } from "./me.js?v=12";
-import { P, save, spend, onPlayer } from "./player.js?v=12";
-import { loadImage } from "./render.js?v=12";
-import { icon } from "./art.js?v=12";
-import { $, el, toast, dialog, sfx, setSound, on, emit } from "./ui.js?v=12";
+import { initAI, onAI, aiState, canonIndex } from "./ai.js?v=13";
+import { hueShift, imageDataToDataURL } from "./pixel.js?v=13";
+import { luckyOf } from "./specials.js?v=13";
+import { likeKeys } from "./targets.js?v=13";
+import { initStore, setStoreError, loadCards, updateCard, storeMode, keepStorage } from "./store.js?v=13";
+import { settings, updateStyleText, openStyle, startCamera, pauseCamera, flipCamera, setLook, stableLabel } from "./camera.js?v=13";
+import { shutter, fromFile, updateLucky } from "./capture.js?v=13";
+import { artOf, hasSpecies, grantMonster, grantSpecials } from "./collect.js?v=13";
+import { renderDex, closeEntry, goDexTab } from "./dexview.js?v=13";
+import { showCard, cardOpen, closeCard } from "./cardview.js?v=13";
+import { renderPlay, pickCards } from "./play.js?v=13";
+import { checkDuelLink } from "./games.js?v=13";
+import { renderTasks, renderPeek, claimable, setShopApi, checkIn, packMonster, ensureDaily, track } from "./tasks.js?v=13";
+import { renderMe } from "./me.js?v=13";
+import { P, save, spend, onPlayer } from "./player.js?v=13";
+import { loadImage } from "./render.js?v=13";
+import { icon } from "./art.js?v=13";
+import { $, el, toast, dialog, sfx, setSound, on, emit } from "./ui.js?v=13";
 
 const PAGES = [["pgCam", "camera", "拍照", "像素相機"], ["pgDex", "book", "圖鑑", "卡片圖鑑"], ["pgPlay", "sword", "遊玩", "冒險與遊戲"], ["pgTask", "task", "任務", "任務與商店"], ["pgMe", "user", "我的", "紀錄與設定"]];
 let page = "pgCam";
@@ -70,7 +70,9 @@ setShopApi({
   openPack: async () => { const shiny = Math.random() < 0.05, id = packMonster(Math.random), c = grantMonster(id, { shiny, from: shiny ? "異色怪獸！" : "怪獸卡包" }); P.packs++; save(); track("catch"); const got = await grantSpecials(c, null, new Date(), "pack"); await showCard(c, { reveal: true, next: got, text: "收下", onClose: () => renderTasks() }); },
   useShiny: async price => {
     const list = await pickCards({ title: "選一張卡變成異色", max: 1, filter: c => !c.shiny && !c.special }); const c = list?.[0]; if (!c || !spend(price)) return false;
-    if (c.monster) { c.shiny = true; c.px = artOf(c); } else { const im = await loadImage(c.px), cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const x = cv.getContext("2d"); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height); hueShift(d, 150); c.px = imageDataToDataURL(d); delete c.pxFrom; c.shiny = true; }
+    if (c.monster) { c.shiny = true; c.px = artOf(c); } else {
+      for (const d of loadCards()) if (d.pxFrom === c.id) { delete d.pxFrom; updateCard(d); }   // 共用這張圖的特殊卡保留原本的顏色
+      const im = await loadImage(c.px), cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const x = cv.getContext("2d"); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height); hueShift(d, 150); c.px = imageDataToDataURL(d); delete c.pxFrom; c.shiny = true; }
     P.potions++; save(); updateCard(c); const got = await grantSpecials(c, null, new Date(), "potion"); emit("cards"); await showCard(c, { reveal: true, fresh: false, next: got, text: "太美了", onClose: null }); return true;
   },
 });

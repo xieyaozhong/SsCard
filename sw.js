@@ -1,5 +1,5 @@
 // 離線支援：只管 /SsCard/ 底下的檔案與辨識模型，不影響同網域的其他網站
-const APP = "sscard-app-v12", LIB = "sscard-lib-v1", KEEP = [APP, LIB, "sscard-models-v1"];
+const APP = "sscard-app-v13", LIB = "sscard-lib-v1", KEEP = [APP, LIB, "sscard-models-v1"];
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith("sscard-") && !KEEP.includes(k)) await caches.delete(k);

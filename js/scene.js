@@ -1,6 +1,6 @@
 // 冒險場景背景：每一章一種像素風景（程式即時繪製，160×146）
-import { CHAPTERS } from "./adventure.js?v=12";
-import { mulberry32 } from "./cardgen.js?v=12";
+import { CHAPTERS } from "./adventure.js?v=13";
+import { mulberry32 } from "./cardgen.js?v=13";
 export const SW = 160, SH = 146;
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * t)).join(",")})`; };
@@ -40,4 +40,5 @@ export function drawScene(cv, chapter, seed = 1) {
   return cv;
 }
 // 章節橫幅（只取上半部）
-export function sceneURL(chapter) { const c = drawScene(document.createElement("canvas"), chapter); return c.toDataURL("image/png"); }
+const urls = new Map();
+export function sceneURL(chapter) { if (!urls.has(chapter)) urls.set(chapter, drawScene(document.createElement("canvas"), chapter).toDataURL("image/png")); return urls.get(chapter); }

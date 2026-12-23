@@ -1,5 +1,5 @@
 // 尋寶目標：一個名稱對應多個相近物種（取景時任何一個都算找到）
-import { keyByZh, canonIndex } from "./ai.js?v=12";
+import { keyByZh, canonIndex } from "./ai.js?v=13";
 const Z = s => s.split(" ").filter(Boolean).map(z => keyByZh(z)).filter(k => k != null);
 // 名稱|舊物種代碼|新物種|難度（1 家裡隨手可得、2 要找一下、3 戶外）
 const TEXT = `杯子|504 968 1041 647 441 572|玻璃杯 茶杯 紙杯 保溫瓶 外帶咖啡 熱茶|1

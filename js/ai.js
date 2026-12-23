@@ -1,8 +1,8 @@
 // 辨識介面：把影像交給背景執行緒的辨識核心（ai-core.js），並提供物種資料
-import { LABELS_ZH, LABELS_EN } from "./labels.js?v=12";
-import { EXTRA, EXTRA_BASE, CANON, LABEL_ROWS } from "./vocab.js?v=12";
+import { LABELS_ZH, LABELS_EN } from "./labels.js?v=13";
+import { EXTRA, EXTRA_BASE, CANON, LABEL_ROWS } from "./vocab.js?v=13";
 
-const V = "?v=12";
+const V = "?v=13";
 const SELF_TEST = "+vzxCv4L8ggMAQIJA/v4/RH9/vX7AP76+wf//wAFAQP+BgIKB/v2+QUCAP/Y+/gH+voJBPb9///7BPkI+f/9/uv5AgUDAA3/APj6B/n7+P0SAPj1BAH8DwEB7wQBA/v//wL4AP4C/hMGAPz5/gAABAD+/voGABAR/P37BwbyBv0I/f0C/Qb/+/0BAW35Bv0RAOv8BQP4AfwG9PsC+PkB+/n2+QkC+/YD//78Afn7BPwDBAMB/f//AfsD9/wH/gQB/QAUBhAC+gYCAwANAv78/Qf6AwX+/fzz/vgABgIGCAQFBQwJAQf//v4CAwAD8f3/9wEA/PsC5gH5+QUDAP/9Cw3rBwX5+wEB8/38+wD+CAT7Bv/8APoDAO/9+/76BOn9//7+fwEE//78+wkCA/z1/wwK+wH+BAb1AwMD/PwHAwACBQH7/f4CChEUBgoDBgUF9//3Av8E9fYJCQD0//YE/v72AADz+9f4Au8BAPsO+f/6/vv+/AUC3vj8BAIBA/4J+hP+Af38APoA/wj4A/38/P4BAAAfAfYD/RH2BvQFAfzqAv4BAgUD9wL3/PwCBAQGAAUE/AX9/wQB+/79B/cBCvj5BAL///n8DfUF+//58f3/+wEN/v77Fv/3A/v/APr7+gH7Ew0AAwP+//v/8wcCAgAEBgr7GQcEFfsA+f/4AgA=";
 
 // ---------- 物種資料 ----------
@@ -153,11 +153,29 @@ const wait = new Map(), subs = new Set();
 export const aiStatus = () => status;
 export const aiState = () => (status.base === "ready" || status.pro === "ready" ? "ready" : status.base === "failed" && status.pro !== "loading" ? "failed" : status.base === "idle" ? "idle" : "loading");
 export const onAI = fn => { subs.add(fn); fn(status); return () => subs.delete(fn); };
-function setStatus(s) { status = s; subs.forEach(f => f(s)); }
+
+// 安全機制：有些裝置的顯示晶片在載入大模型時會當掉。每次開始載入先記一筆，成功才清掉；
+// 連續兩次沒有完成就改用處理器，再兩次沒有完成就只用基礎模型（可在「我的」重新嘗試）
+const GUARD = "sscard.ai.v1";
+let guard = (() => { try { return { g: 0, c: 0, ...JSON.parse(localStorage.getItem(GUARD)) }; } catch { return { g: 0, c: 0 }; } })(), useGpu = true, marked = false, dog = 0, note = "";
+const keepGuard = () => { try { localStorage.setItem(GUARD, JSON.stringify(guard)); } catch {} };
+function setStatus(s) {
+  if (s.pro === "loading" && s.progress >= 1 && !marked) { marked = true; guard[useGpu ? "g" : "c"]++; keepGuard(); dog = setTimeout(stuck, 60000); }
+  if ((s.pro === "ready" || s.pro === "failed") && marked) { marked = false; clearTimeout(dog); guard = { g: s.pro === "ready" && !s.gpu && useGpu ? 2 : s.gpu ? 0 : guard.g, c: s.pro === "ready" ? 0 : guard.c }; keepGuard(); }
+  status = { ...s, why: note }; subs.forEach(f => f(status));
+}
+// 背景執行緒卡住太久：重開一個，改用處理器
+function stuck() {
+  if (!worker) return; console.warn("進階模型載入太久，重新啟動辨識"); worker.terminate(); worker = null; for (const [, rej] of wait.values()) rej(new Error("restart")); wait.clear();
+  marked = false; if (useGpu) guard.g = 2; else guard.c = 2; keepGuard(); readyP = null; initAI();
+}
+export const liveDeep = () => status.pro === "ready" && (status.gpu || status.clipMs < 1500);
+// 重新嘗試載入完整模型
+export function retryPro() { guard = { g: 0, c: 0 }; keepGuard(); note = ""; try { worker?.terminate(); } catch {} for (const [, rej] of wait.values()) rej(new Error("restart")); wait.clear(); worker = null; readyP = null; return initAI({ force: true }); }
 
 function call(op, payload = {}, transfer = []) {
   if (core) {
-    if (op === "recognize" || op === "live" || op === "focus") return new Promise(r => setTimeout(r, 0)).then(() => core[op](new ImageData(new Uint8ClampedArray(payload.buf), payload.size, payload.size)));
+    if (op === "recognize" || op === "live" || op === "focus") return new Promise(r => setTimeout(r, 0)).then(() => core[op](new ImageData(new Uint8ClampedArray(payload.buf), payload.size, payload.size), payload.deep));
     if (op === "pro") return core.loadPro();
     if (op === "reset") return Promise.resolve(core.resetLive());
   }
@@ -166,7 +184,9 @@ function call(op, payload = {}, transfer = []) {
 export const aiConfig = (opts = {}) => ({ base: new URL("../", import.meta.url).href, labelsEn: LABELS_EN, rowKeys, coco: cocoSpec, selfTest: SELF_TEST, pro: opts.pro !== false, gpu: opts.gpu !== false });
 export function initAI(opts = {}) {
   if (readyP) return readyP;
-  const cfg = aiConfig(opts);
+  const net = navigator.connection, light = !opts.force && (net?.saveData || /2g/.test(net?.effectiveType || "")), small = !opts.force && navigator.deviceMemory && navigator.deviceMemory < 2;
+  useGpu = opts.gpu !== false && guard.g < 2; const pro = opts.pro !== false && !light && !small && guard.c < 2; note = light ? "save" : small ? "memory" : guard.c >= 2 ? "crash" : "";
+  const cfg = aiConfig({ pro, gpu: useGpu });
   setStatus({ ...status, base: "loading" });
   const viaWorker = () => new Promise((res, rej) => {
     worker = new Worker(new URL("./ai-worker.js" + V, import.meta.url));
@@ -231,17 +251,17 @@ function personOf(r, top) {
 export async function recognize(px, waitMs = 20000) {
   if (!(await waitReady(waitMs))) return { ok: false, top: [], face: null };
   try {
-    const r = await call("recognize", px, worker ? [px.buf] : []);
+    const r = await Promise.race([call("recognize", px, worker ? [px.buf] : []), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 40000))]);
     const top = r.top.map(item);
     return { ok: true, top: r.unknown > 0.6 ? [] : top, face: personOf(r, top), main: r.main, vec: r.vec, ms: r.ms, clip: r.clip };
   } catch (e) { console.warn(e); return { ok: false, top: [], face: null }; }
 }
 // 即時取景：忙碌時直接跳過，不排隊
 let liveBusy = false;
-export async function liveLook(px) {
+export async function liveLook(px, deep = false) {
   if (liveBusy || !canRun()) return null;
   liveBusy = true;
-  try { const r = await call("live", px, worker ? [px.buf] : []); return { ...r, person: r.top.find(t => t[0] === "p")?.[1] || 0, top: r.top.filter(t => t[0] !== "p").map(item) }; }
+  try { const r = await call("live", { ...px, deep }, worker ? [px.buf] : []); return { ...r, person: r.top.find(t => t[0] === "p")?.[1] || 0, top: r.top.filter(t => t[0] !== "p").map(item) }; }
   catch (e) { console.warn(e); return null; } finally { liveBusy = false; }
 }
 // 找主角位置：px 是縮進正方形的整張照片

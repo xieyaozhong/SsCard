@@ -1,10 +1,10 @@
 // 每日任務、連續登入、金幣商店
-import { EDIBLE, GREEN, VIEW, mulberry32, ELEMENTS } from "./cardgen.js?v=12";
-import { isLucky } from "./specials.js?v=12";
-import { P, save, addCoins, spend, checkIn } from "./player.js?v=12";
-import { packMonster } from "./adventure.js?v=12";
-import { icon } from "./art.js?v=12";
-import { $, el, btn, toast, dayKey, sfx, emit, on } from "./ui.js?v=12";
+import { EDIBLE, GREEN, VIEW, mulberry32, ELEMENTS } from "./cardgen.js?v=13";
+import { isLucky } from "./specials.js?v=13";
+import { P, save, addCoins, spend, checkIn } from "./player.js?v=13";
+import { packMonster } from "./adventure.js?v=13";
+import { icon } from "./art.js?v=13";
+import { $, el, btn, toast, dayKey, sfx, emit, on } from "./ui.js?v=13";
 
 const ANIMAL = new Set(["dog", "cat", "mammal", "bird", "fish", "amphib", "reptile", "bug", "sea"]), DAILY = new Set(["home", "kitchen", "stationery", "item", "tech", "toy", "tool"]);
 const cat = s => c => s.has(c.card?.cat);

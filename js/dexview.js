@@ -1,20 +1,20 @@
 // 圖鑑頁：我的卡片、編號圖鑑、特殊卡、怪獸
-import { RARITIES, CATS, rarityById, fuseCards, nextRarity, ELEMENTS } from "./cardgen.js?v=12";
-import { SPECIES_KEYS } from "./ai.js?v=12";
-import { SPECIALS, SPECIAL_KINDS, collectionStats, setProgress } from "./specials.js?v=12";
-import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText } from "./dex.js?v=12";
-import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=12";
-import { loadCards, addCard, removeCard, nextNo } from "./store.js?v=12";
-import { MONSTERS, BOSSES, FAMILIES, monsterPx } from "./monsters.js?v=12";
-import { habitat } from "./adventure.js?v=12";
-import { power } from "./battle.js?v=12";
-import { settings, saveSettings } from "./camera.js?v=12";
-import { groupBySpecies, byRank, SPECIES_CAT, CAT_TOTAL, grantSpecials, monsterCount } from "./collect.js?v=12";
-import { showCard, cardItem } from "./cardview.js?v=12";
-import { speciesKey } from "./cardgen.js?v=12";
-import { track } from "./tasks.js?v=12";
-import { P, save } from "./player.js?v=12";
-import { $, el, btn, toast, ask, newId, on, emit, pad, dialog } from "./ui.js?v=12";
+import { RARITIES, CATS, rarityById, fuseCards, nextRarity, ELEMENTS } from "./cardgen.js?v=13";
+import { SPECIES_KEYS } from "./ai.js?v=13";
+import { SPECIALS, SPECIAL_KINDS, collectionStats, setProgress } from "./specials.js?v=13";
+import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText } from "./dex.js?v=13";
+import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=13";
+import { loadCards, addCard, removeCard, nextNo } from "./store.js?v=13";
+import { MONSTERS, BOSSES, FAMILIES, monsterPx } from "./monsters.js?v=13";
+import { habitat } from "./adventure.js?v=13";
+import { power } from "./battle.js?v=13";
+import { settings, saveSettings } from "./camera.js?v=13";
+import { groupBySpecies, byRank, SPECIES_CAT, CAT_TOTAL, grantSpecials, monsterCount } from "./collect.js?v=13";
+import { showCard, cardItem } from "./cardview.js?v=13";
+import { speciesKey } from "./cardgen.js?v=13";
+import { track } from "./tasks.js?v=13";
+import { P, save } from "./player.js?v=13";
+import { $, el, btn, toast, ask, newId, on, emit, pad, dialog } from "./ui.js?v=13";
 
 let spKind = "全部", dexSort = "new", dexTab = "cards", dexCat = "all", dexFilter = "all", dexQuery = "", openKey = null;
 const view = c => showCard(c, { text: "返回圖鑑", next: [], onClose: null });
@@ -103,11 +103,14 @@ function setList(defs, cards, stats, owned) {
 }
 
 // ---------- 怪獸圖鑑 ----------
+let monIO = null;
 function renderMonsters(cards) {
   const own = new Map(); for (const c of cards) if (c.monster) { if (!own.has(c.monster)) own.set(c.monster, []); own.get(c.monster).push(c); }
   const tile = m => { const l = own.get(m.id), sh = l?.some(c => c.shiny); return el("button", { type: "button", className: "mon-tile" + (l ? "" : " missing"), style: l ? { "--bc": rarityById(m.rarity).color } : {}, onclick: () => (l ? view([...l].sort(byRank)[0]) : dialog({ title: "還沒收服的怪獸", body: `屬性：${ELEMENTS[m.element].zh}　出沒地點：${habitat(m.id)}` })) }, el("img", { src: monsterPx(m.id, { shiny: !!sh && l.every(c => c.shiny) }), alt: "" }), el("span", l ? m.name : "？？？")); };
   const box = $("monList"); box.replaceChildren(el("h3.sp-kind", `頭目（${BOSSES.filter(b => own.has(b.id)).length}/${BOSSES.length}）`), el("div.dex-grid.entries", BOSSES.map(tile)));
-  for (const [f, info] of Object.entries(FAMILIES)) { const l = MONSTERS.filter(m => m.family === f); box.append(el("h3.sp-kind", `${info.zh}（${l.filter(m => own.has(m.id)).length}/${l.length}）`), el("div.dex-grid.entries", l.map(tile))); }
+  // 每個家族捲到附近才畫（圖片是即時繪製的）
+  monIO?.disconnect(); monIO = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { monIO.unobserve(e.target); e.target.style.minHeight = ""; e.target.replaceChildren(...MONSTERS.filter(m => m.family === e.target.dataset.f).map(tile)); } }, { rootMargin: "700px" });
+  for (const [f, info] of Object.entries(FAMILIES)) { const l = MONSTERS.filter(m => m.family === f), g = el("div.dex-grid.entries", { data: { f }, style: { minHeight: "720px" } }); box.append(el("h3.sp-kind", `${info.zh}（${l.filter(m => own.has(m.id)).length}/${l.length}）`), g); monIO.observe(g); }
 }
 
 // ---------- 圖鑑頁 ----------

@@ -297,8 +297,8 @@
 
   // 即時取景：平滑最近幾次結果，避免文字一直跳
   let prev = null, prevAt = 0;
-  function live(img) {
-    const useClip = emb && (st.gpu || st.clipMs < 420 || !cls), t = now();
+  function live(img, deep) {   // deep：尋寶時寧可慢一點也要用完整模型
+    const useClip = emb && (st.gpu || st.clipMs < (deep ? 1500 : 420) || !cls), t = now();
     const keep = emb; if (!useClip) emb = null;
     let r; try { r = sense(img, { fast: true }); } finally { emb = keep; }
     const f = fuse(r), cur = new Map(f.top); cur.set("p", f.person);

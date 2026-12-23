@@ -1,18 +1,18 @@
 // 遊玩首頁、編隊、冒險地圖、無盡塔、結算
-import { CHAPTERS, STAGES_PER, STAGE_TOTAL, stageInfo, stageId, towerFloor, catchRate } from "./adventure.js?v=12";
-import { ELEMENTS, rarityById } from "./cardgen.js?v=12";
-import { BOSSES, monsterPx, monsterById } from "./monsters.js?v=12";
-import { battleStats, cheerPct, power, synergy, gainExp, expNeed, maxLv, skillOf, elemMul } from "./battle.js?v=12";
-import { battle, elCanvas, artSrc } from "./battleview.js?v=12";
-import { sceneURL } from "./scene.js?v=12";
-import { loadCards, cardById, updateCard } from "./store.js?v=12";
-import { grantMonster, grantSpecials, ownsMonster, monsterCount } from "./collect.js?v=12";
-import { showCard } from "./cardview.js?v=12";
-import { startHunt, startQuiz, startMemo, openDuel, gameStats } from "./games.js?v=12";
-import { track } from "./tasks.js?v=12";
-import { P, save, addCoins, stars, totalStars } from "./player.js?v=12";
-import { icon } from "./art.js?v=12";
-import { $, el, btn, fill, toast, dialog, sfx, sleep, emit, on } from "./ui.js?v=12";
+import { CHAPTERS, STAGES_PER, STAGE_TOTAL, stageInfo, stageId, towerFloor, catchRate } from "./adventure.js?v=13";
+import { ELEMENTS, rarityById } from "./cardgen.js?v=13";
+import { BOSSES, monsterPx, monsterById } from "./monsters.js?v=13";
+import { battleStats, cheerPct, power, synergy, gainExp, expNeed, maxLv, skillOf, elemMul } from "./battle.js?v=13";
+import { battle, elCanvas, artSrc } from "./battleview.js?v=13";
+import { sceneURL } from "./scene.js?v=13";
+import { loadCards, cardById, updateCard } from "./store.js?v=13";
+import { grantMonster, grantSpecials, ownsMonster, monsterCount } from "./collect.js?v=13";
+import { showCard } from "./cardview.js?v=13";
+import { startHunt, startQuiz, startMemo, openDuel, gameStats } from "./games.js?v=13";
+import { track } from "./tasks.js?v=13";
+import { P, save, addCoins, stars, totalStars } from "./player.js?v=13";
+import { icon } from "./art.js?v=13";
+import { $, el, btn, fill, toast, dialog, sfx, sleep, emit, on } from "./ui.js?v=13";
 
 const root = $("stage"), coin = n => el("span", icon("coin", 18), `${n}`);
 export const closeStage = () => { root.classList.add("hidden"); root.replaceChildren(); if (!$("pgPlay").classList.contains("hidden")) renderPlay(); emit("tasks"); };

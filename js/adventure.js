@@ -1,6 +1,6 @@
 // 冒險地圖：10 章 × 6 關、困難模式、無盡塔；敵人與獎勵都由固定種子產生
-import { mulberry32 } from "./cardgen.js?v=12";
-import { MONSTERS, BOSSES, monsterById, monsterStats } from "./monsters.js?v=12";
+import { mulberry32 } from "./cardgen.js?v=13";
+import { MONSTERS, BOSSES, monsterById, monsterStats } from "./monsters.js?v=13";
 
 export const CHAPTERS = [
   { name: "新手草原", els: ["wood", "wood", "earth"], fams: ["slime", "plant", "beast", "bug"], sky: ["#7ec8f2", "#bfe8f7"], ground: ["#4c9a4a", "#3a7a3c"], deco: "tree", intro: "微風吹過的翠綠草原，怪獸們正在打瞌睡。先從這裡練習吧！" },
