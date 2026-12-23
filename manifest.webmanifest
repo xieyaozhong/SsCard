@@ -1,7 +1,7 @@
 {
   "name": "SsCard 像素相機",
   "short_name": "SsCard",
-  "description": "拍下身邊的東西，AI 辨識後變成有名字、稀有度與說明的像素卡片。",
+  "description": "拍下身邊的東西，AI 辨識後變成有名字、稀有度與技能的像素卡片，還能組隊冒險、尋寶、收服怪獸。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,5 +1,6 @@
 // 把卡片資料畫成 600×900（實際 2 倍解析度）的像素風卡片
-import { rarityById, ELEMENTS, CATS } from "./cardgen.js?v=11";
+import { rarityById, ELEMENTS, CATS } from "./cardgen.js?v=12";
+import { FAMILIES } from "./monsters.js?v=12";
 
 export const FONT = 'Cubic11, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
 export const W = 600, H = 900, SCALE = 2;
@@ -147,7 +148,7 @@ export async function renderCard(card, canvas) {
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillStyle = "#d9dcf2";
-  const catText = card.special ? `特殊・${card.kind}` : (CATS[card.cat] || "器物");
+  const catText = card.special ? `特殊・${card.kind}` : card.monster ? (card.monster.startsWith("boss_") ? "怪獸・頭目" : `怪獸・${FAMILIES[card.monster.split("_")[0]]?.zh || ""}`) : (CATS[card.cat] || "器物");
   ctx.fillText(`【${catText}】`, 36, 584);
   const cw = ctx.measureText(`【${catText}】`).width;
   elementIcon(ctx, card.element, 44 + cw, 574, 2.5);
@@ -155,8 +156,8 @@ export async function renderCard(card, canvas) {
   ctx.fillText(`${el.zh}屬性`, 70 + cw, 584);
   ctx.textAlign = "right";
   ctx.fillStyle = "#8e93b5";
-  const conf = card.special ? "SPECIAL" : card.label?.score ? `AI ${Math.round(card.label.score * 100)}%` : (card.cat === "mystery" ? "AI ??%" : "");
-  if (card.special) ctx.fillStyle = "#5ce1e6";
+  const conf = card.special ? "SPECIAL" : card.monster ? "MONSTER" : card.label?.by === "user" ? "由你認定" : card.label?.score ? `AI ${Math.round(card.label.score * 100)}%` : (card.cat === "mystery" ? "AI ??%" : "");
+  if (card.special || card.monster) ctx.fillStyle = card.special ? "#5ce1e6" : "#ff8ad0";
   ctx.fillText(conf, 564, 584);
 
   // 數值條
@@ -186,7 +187,9 @@ export async function renderCard(card, canvas) {
   ctx.fillStyle = "#6f7496";
   ctx.textAlign = "left";
   ctx.fillText(`No.${String(card.no).padStart(4, "0")}`, 36, 866);
-  ctx.textAlign = "right";
+  ctx.textAlign = "center"; ctx.fillStyle = "#ffc83d";
+  if ((card.lv || 1) > 1) ctx.fillText(`Lv.${card.lv}`, W / 2 - 24, 866);
+  ctx.textAlign = "right"; ctx.fillStyle = "#6f7496";
   const d = new Date(card.createdAt);
   ctx.fillText(`SsCard · ${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, 564, 866);
   return canvas;

@@ -11,7 +11,7 @@
   const DET = `${GCS}/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite`;
   const FACE = `${GCS}/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite`;
   const MODEL_CACHE = "sscard-models-v1";
-  const WEIGHT_PARTS = 5, DIM = 512, SCALE = 50;
+  const WEIGHT_PARTS = 5, DIM = 512, SCALE = 70;   // SCALE：讓顯示的信心接近實際準確度
 
   let vision = null, fileset = null, cls = null, det = null, face = null, emb = null;
   let labels = null, rowKeys = null, rowOf = null;   // 詞彙特徵矩陣與代碼對照
@@ -161,7 +161,7 @@
     try {
       await loadRuntime();
       const base = cfg.base;
-      const [lb, skCpu, skGpu] = await Promise.all(["labels", "clip-cpu", "clip-gpu"].map(async n => inflate(await bytes(`${base}models/${n}.bin`))));
+      const [lb, skCpu, skGpu] = await Promise.all(["labels-b", "clip-cpu", "clip-gpu"].map(async n => inflate(await bytes(`${base}models/${n}.bin`))));
       const rows = cfg.rowKeys.length, raw = new Int8Array(lb.buffer, lb.byteOffset, lb.length);
       if (raw.length !== rows * DIM) throw new Error("詞彙檔不符");
       labels = new Float32Array(raw.length);
@@ -261,7 +261,7 @@
     r.ms = now() - t0; return r;
   }
 
-  const P = { crop: 0.5, l2: 0.6, l2conf: 0.5, det: 1.2 };   // 融合參數（由測試照片調校）
+  const P = { crop: 0.4, l2: 0.9, l2conf: 0.6, gate: 0.9, det: 1.2 };   // 融合參數（用 628 張維基百科照片調校）
   // 把各模型的證據合成一份排名：[[代碼, 機率], …]
   function fuse(r, q = P) {
     const out = new Map(); let person = 0, unknown = 0;
@@ -274,7 +274,7 @@
       const w = q.l2 * Math.min(1, top / q.l2conf);
       let z = 0; const mix = new Float32Array(1000);
       for (let i = 0; i < 1000; i++) { mix[i] = Math.pow(p[i] / (mass || 1) + 1e-6, 1 - w) * Math.pow(l2[i] + 2e-4, w); z += mix[i]; }
-      const boost = mass + (1 - mass) * Math.max(0, top - 0.5) * (q.gate ?? 0.6);   // Lite2 很有把握時，提高「屬於這 1000 類」的可信度
+      const boost = mass + (1 - mass) * Math.max(0, top - 0.5) * q.gate;   // Lite2 很有把握時，提高「屬於這 1000 類」的可信度
       const rest = mass < 1 ? (1 - boost) / (1 - mass) : 0;
       for (let i = 0; i < n; i++) {
         const k = rowKeys[i], s = i < 1000 ? mix[i] / z * boost : p[i] * rest;
@@ -298,13 +298,21 @@
   // 即時取景：平滑最近幾次結果，避免文字一直跳
   let prev = null, prevAt = 0;
   function live(img) {
-    const useClip = emb && (st.gpu || st.clipMs < 420), t = now();
+    const useClip = emb && (st.gpu || st.clipMs < 420 || !cls), t = now();
     const keep = emb; if (!useClip) emb = null;
     let r; try { r = sense(img, { fast: true }); } finally { emb = keep; }
     const f = fuse(r), cur = new Map(f.top); cur.set("p", f.person);
     if (prev && t - prevAt < 3000) { const m = new Map(); for (const [k, s] of cur) m.set(k, s * 0.6); for (const [k, s] of prev) m.set(k, (m.get(k) || 0) + s * 0.4); prev = m; } else prev = cur;
     prevAt = t;
     return { top: [...prev].sort((a, b) => b[1] - a[1]).slice(0, 12), ms: r.ms, clip: !!useClip };
+  }
+
+  // 只找主角的位置（上傳的長方形照片用來決定裁切範圍）
+  function focus(img) {
+    const out = { main: null, faces: [] };
+    try { if (det) out.main = pickMain(detect(img)); } catch (e) { console.warn(e); }
+    try { if (face) for (const f of face.detect(img).detections || []) { const b = f.boundingBox, S = img.width; out.faces.push({ score: f.categories?.[0]?.score ?? 0, x: b.originX / S, y: b.originY / S, w: b.width / S, h: b.height / S }); } } catch (e) { console.warn(e); }
+    return out;
   }
 
   root.SsAI = {
@@ -316,7 +324,7 @@
       if (c.pro !== false) await loadPro();
       return { ...st };
     },
-    loadPro, state: () => ({ ...st }), sense, fuse, live, resetLive() { prev = null; }, crop, params: P, clipProbs,
+    loadPro, state: () => ({ ...st }), sense, fuse, live, focus, resetLive() { prev = null; }, crop, params: P, clipProbs,
     recognize(img) { const r = sense(img), f = fuse(r); return { ...f, main: r.main, faces: r.faces, vec: r.vec, ms: r.ms, clip: !!r.clipFull }; },
   };
 })(typeof self !== "undefined" ? self : window);

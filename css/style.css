@@ -28,7 +28,7 @@ body {
   -webkit-font-smoothing: none;
   font-smooth: never;
 }
-button { font-family: inherit; color: inherit; cursor: pointer; }
+button { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .hidden { display: none !important; }
 
 /* 像素方框：用多重陰影做出階梯角 */
@@ -203,7 +203,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .dex-grid .item .rt { font-size: 11px; }
 .dex-empty { text-align: center; color: var(--dim); margin-top: 40px; }
 
-.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px); background: var(--panel2); padding: 10px 16px; font-size: 14px; opacity: 0; transition: .2s; z-index: 50; pointer-events: none; box-shadow: 0 -3px 0 var(--line), 0 3px 0 var(--line), -3px 0 0 var(--line), 3px 0 0 var(--line); }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 92px); width: max-content; max-width: min(88vw, 420px); line-height: 1.6; text-align: center; transform: translate(-50%, 20px); background: var(--panel2); padding: 10px 16px; font-size: 14px; opacity: 0; transition: .2s; z-index: 70; pointer-events: none; box-shadow: 0 -3px 0 var(--line), 0 3px 0 var(--line), -3px 0 0 var(--line), 3px 0 0 var(--line); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (min-width: 700px) { .dex-grid { grid-template-columns: repeat(4, 1fr); } }

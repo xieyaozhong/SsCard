@@ -1,5 +1,6 @@
 // 由辨識結果與影像分析產生：名字、稀有度、屬性、數值、說明
-import { colorName } from "./pixel.js?v=11";
+import { colorName } from "./pixel.js?v=12";
+import { canonIndex } from "./ai.js?v=12";
 
 export const RARITIES = [
   { id: "N", zh: "普通", stars: 1, color: "#a7adb7" },
@@ -25,8 +26,15 @@ export const CATS = {
   reptile: "爬蟲類", bug: "蟲類", sea: "海洋生物", food: "食物", plant: "植物", scene: "風景",
   person: "人物", vehicle: "交通工具", building: "建築", music: "樂器", wear: "服飾",
   tech: "科技", sport: "運動", item: "器物", mystery: "謎", special: "特殊",
+  flower: "花卉", fruit: "蔬果", dish: "料理小吃", dessert: "甜點零食", drink: "飲料",
+  nature: "天空自然", landmark: "世界地標", kitchen: "廚房餐具", home: "居家用品",
+  stationery: "文具", toy: "玩具遊戲", tool: "工具五金", culture: "節慶文化", monster: "怪獸",
 };
 const WILD = new Set(["mammal", "bird", "fish", "amphib", "reptile", "bug", "sea"]);
+// 同一大類的類別（成就與特殊卡用）
+export const EDIBLE = new Set(["food", "dish", "dessert", "drink", "fruit"]);
+export const GREEN = new Set(["plant", "flower"]);
+export const VIEW = new Set(["scene", "nature", "landmark"]);
 
 export function mulberry32(a) {
   return function () {
@@ -101,15 +109,17 @@ export function makeName({ label, cat, element, rarity, tod, rng, accessory }) {
   return name;
 }
 
+// 辨識把握的門檻（新模型的機率分散在兩千多種之間，數字會比較保守）
+export const CLEAR = 0.6, UNSURE = 0.22;
 export function rollRarity({ a, cat, conf, tod, rng }) {
   const reasons = [];
   let bonus = 0;
   if (a.colorfulness > 55) { bonus += 0.02; reasons.push("色彩繽紛"); }
   if (a.contrast > 0.22) { bonus += 0.01; reasons.push("對比鮮明"); }
-  if (conf > 0.7) { bonus += 0.015; reasons.push("主角明確"); }
+  if (conf > CLEAR) { bonus += 0.015; reasons.push("主角明確"); }
   if (WILD.has(cat)) { bonus += 0.025; reasons.push("野生生物"); }
-  else if (cat === "scene") { bonus += 0.025; reasons.push("絕景"); }
-  else if (cat === "plant") { bonus += 0.015; reasons.push("自然之物"); }
+  else if (VIEW.has(cat)) { bonus += 0.025; reasons.push("絕景"); }
+  else if (GREEN.has(cat)) { bonus += 0.015; reasons.push("自然之物"); }
   if (tod.id === "dawn" || tod.id === "dusk") { bonus += 0.015; reasons.push("魔幻時刻"); }
   else if (tod.id === "midnight") { bonus += 0.015; reasons.push("深夜拍攝"); }
   bonus = Math.min(bonus, 0.08);
@@ -150,6 +160,19 @@ const OPEN = {
   sport: ["{t}發現的{l}，充滿了汗水與熱血。", "在{t}被拍下的{l}，隨時準備上場。"],
   item: ["{t}在身邊發現的{l}。", "一件在{t}被拍下的{l}。", "{t}的{l}，看似平凡卻不簡單。"],
   mystery: ["{t}拍下的神秘存在，AI 也說不出它是什麼。", "在{t}出現的謎樣物體，真面目無人知曉。"],
+  flower: ["{t}綻放的{l}，搶走了所有目光。", "在{t}遇見的{l}，花瓣上還沾著一點光。", "{t}的{l}，被風輕輕搖了一下。"],
+  fruit: ["{t}挑到的{l}，看起來又新鮮又飽滿。", "在{t}現身的{l}，充滿了陽光的味道。"],
+  dish: ["{t}上桌的{l}，熱氣正往上冒。", "在{t}被封印的{l}，香味彷彿還在。", "{t}的{l}，讓人肚子咕嚕咕嚕叫。"],
+  dessert: ["{t}登場的{l}，光看就覺得甜。", "在{t}遇見的{l}，是今天的小小獎勵。", "{t}的{l}，差一點就被吃掉了。"],
+  drink: ["{t}的{l}，喝下第一口就活過來了。", "在{t}被拍下的{l}，杯子上還掛著水珠。"],
+  nature: ["{t}的{l}，讓人忍不住停下腳步。", "在{t}抬頭看見的{l}，只有這一刻。", "{t}的{l}，被完整收進了卡片。"],
+  landmark: ["{t}的{l}，比照片裡看過的還要壯觀。", "在{t}抵達的{l}，旅程的一大步！"],
+  kitchen: ["{t}在廚房發現的{l}。", "在{t}待命的{l}，隨時準備開伙。"],
+  home: ["{t}在家裡發現的{l}。", "在{t}靜靜待著的{l}，是生活的好幫手。"],
+  stationery: ["{t}在桌上發現的{l}。", "在{t}出場的{l}，好像有靈感要冒出來了。"],
+  toy: ["{t}蹦出來的{l}，準備好玩一場了嗎？", "在{t}發現的{l}，勾起了小時候的回憶。"],
+  tool: ["{t}在工具箱發現的{l}。", "在{t}待命的{l}，什麼都修得好。"],
+  culture: ["{t}遇見的{l}，藏著好多故事。", "在{t}被拍下的{l}，帶著一股熱鬧的氣息。"],
 };
 const LORE = {
   dog: ["據說會把主人的拖鞋藏起來。", "對散步的熱情無人能及。", "聽到零食袋的聲音會瞬間移動。", "最大的願望是被摸摸頭。"],
@@ -173,6 +196,19 @@ const LORE = {
   sport: ["承載著無數場比賽的記憶。", "據說碰到它就會想要運動。"],
   item: ["平凡的外表下，似乎藏著某種力量。", "據說被前任主人珍惜了很多年。", "只在無人注視時才會悄悄移動。", "看起來普通，其實是重要的關鍵道具。"],
   mystery: ["傳說中，只有真正的收藏家才能解讀它。", "也許它根本不屬於這個世界。"],
+  flower: ["據說對著它許願，隔天會有好事發生。", "花期很短，所以每一次相遇都很珍貴。", "蜜蜂和蝴蝶都說它是名店。"],
+  fruit: ["咬一口，滿滿的維他命。", "據說在月光下會變得更甜。", "是大地送來的小禮物。"],
+  dish: ["老闆說，祕方絕對不能外傳。", "吃完之後戰鬥力大增。", "據說排隊的人龍曾經繞過三條街。"],
+  dessert: ["甜點是裝在另一個胃裡的。", "據說能治好所有的壞心情。", "吃之前記得先讓相機吃。"],
+  drink: ["一口下去，精神全部恢復。", "據說喝光之前不能停下來。", "冰塊撞擊的聲音是它的主題曲。"],
+  nature: ["大自然從來不重複同一張畫。", "據說盯著看久了，煩惱會變小。", "是這個星球免費送的禮物。"],
+  landmark: ["每天都有來自世界各地的旅人向它打招呼。", "據說蒐集滿所有地標，就能打開任意門。"],
+  kitchen: ["每一道美味背後都有它的功勞。", "據說只聽大廚的話。"],
+  home: ["平常不起眼，少了它卻渾身不對勁。", "據說半夜會和其他家具開會。"],
+  stationery: ["據說用它寫下的願望特別容易實現。", "陪主人度過了無數個趕工的夜晚。"],
+  toy: ["據說主人睡著後就會自己動起來。", "永遠不會嫌你長大了。"],
+  tool: ["沒有它搞不定的問題，如果有，就再用力一點。", "據說是傳說工匠的愛用品。"],
+  culture: ["承載著一代又一代人的祝福。", "據說熱鬧的日子裡，它的力量會變強。"],
 };
 const ELEMENT_LINE = {
   fire: "卡片摸起來微微發燙。", water: "靠近耳邊彷彿能聽見潮聲。", wood: "散發著淡淡的草木香。",
@@ -187,7 +223,7 @@ const RARE_LINE = {
 export function makeDesc({ label, cat, element, rarity, tod, rng, conf, color }) {
   const t = tod.zh;
   let open;
-  if (cat !== "mystery" && cat !== "person" && conf < 0.25) {
+  if (cat !== "mystery" && cat !== "person" && conf < UNSURE) {
     open = `AI 有點猶豫，但這應該是${label}吧？`;
   } else {
     open = pick(rng, OPEN[cat] || OPEN.item).replace("{t}", t).replace("{l}", label);
@@ -209,7 +245,7 @@ export function generateCard({ analysis, ai, date, seed, size, paletteId }) {
   const color = colorName(analysis.dominant[0] || [128, 128, 128]);
   const top = ai.top || [];
   const face = ai.face;
-  const isPerson = face && face.score > 0.6 && face.area > 0.02;
+  const isPerson = !!face;   // 是否為人物卡已由辨識端決定
   let cat, label, conf, en = "", index = -1, accessory = null;
   if (isPerson) {
     cat = "person"; conf = face.score; label = "人類"; en = "person";
@@ -227,8 +263,8 @@ export function generateCard({ analysis, ai, date, seed, size, paletteId }) {
   return {
     name, rarity: rar.id, reasons: rar.reasons, cat, element,
     label: { zh: label, en, index, score: conf },
-    guesses: top.slice(0, 5).map(g => ({ index: g.index, zh: g.zh, score: g.score, cat: g.cat })),
-    face: isPerson ? { score: face.score, area: face.area } : null,
+    guesses: top.slice(0, 6).map(g => ({ index: g.index, zh: g.zh, score: Math.round(g.score * 1000) / 1000, cat: g.cat })),
+    face: isPerson ? { score: face.score, area: face.area } : null, lv: 1, exp: 0,
     stats: makeStats({ a: analysis, rarity: rar.id, rng }),
     desc, color, tod: tod.id, size, palette: paletteId,
     seed,
@@ -237,15 +273,19 @@ export function generateCard({ analysis, ai, date, seed, size, paletteId }) {
 
 // 使用者改選其他猜測時：保留稀有度、屬性、數值，重寫名字與說明
 export function relabel(card, guess, date) {
-  const rng = mulberry32(card.seed ^ (guess.index * 2654435761));
+  const person = guess.index === "p", rng = mulberry32((card.seed ^ ((person ? 77 : guess.index) * 2654435761)) >>> 0);
   const tod = timeOfDay(date);
+  if (person) {
+    const name = makeName({ label: "", cat: "person", element: card.element, rarity: card.rarity, tod, rng });
+    return { ...card, name, desc: makeDesc({ label: name.replace(/^.*的/, ""), cat: "person", element: card.element, rarity: card.rarity, tod, rng, conf: 1, color: card.color }), cat: "person", face: { score: 1, area: 0.1, by: "user" }, label: { zh: "人類", en: "person", index: -1, score: 1, by: "user" } };
+  }
   const name = makeName({ label: guess.zh, cat: guess.cat, element: card.element, rarity: card.rarity, tod, rng });
   const desc = makeDesc({ label: guess.zh, cat: guess.cat, element: card.element, rarity: card.rarity, tod, rng, conf: 1, color: card.color });
-  return { ...card, name, desc, cat: guess.cat, face: null, label: { zh: guess.zh, en: "", index: guess.index, score: guess.score } };
+  return { ...card, name, desc, cat: guess.cat, face: null, label: { zh: guess.zh, en: "", index: guess.index, score: guess.score, by: "user" } };
 }
 
-// 物種代碼：同一種東西的卡片視為重複卡
-export const speciesKey = c => (c.special ? "s:" + c.special : c.face ? "p" : c.cat === "mystery" ? "m" : String(c.label?.index ?? -1));
+// 物種代碼：同一種東西的卡片視為重複卡（舊版重複收錄的類別會併到同一種）
+export const speciesKey = c => (c.special ? "s:" + c.special : c.monster ? "x:" + c.monster : c.face ? "p" : c.cat === "mystery" ? "m" : String(canonIndex(c.label?.index ?? -1)));
 export const nextRarity = id => RARITIES[Math.min(RARITIES.findIndex(r => r.id === id) + 1, RARITIES.length - 1)].id;
 
 // 三張同物種、同稀有度的卡合成一張高一階的卡
@@ -263,9 +303,10 @@ export function fuseCards(cards, date) {
   const [lo, hi] = STAT_RANGES[rarity];
   const best = k => Math.max(...cards.map(c => c.stats[k]));
   const stat = k => Math.round(Math.min(hi, Math.max(lo + (hi - lo) * 0.3, best(k) * 1.15 + rng() * 15)));
+  const lv = Math.max(...cards.map(c => c.lv || 1));   // 等級保留最高的
   return {
     ...base,
-    name, rarity, desc,
+    name, rarity, desc, lv, exp: 0,
     reasons: ["三卡合成"],
     stats: { atk: stat("atk"), def: stat("def"), spd: stat("spd") },
     fusedFrom: cards.map(c => c.no),

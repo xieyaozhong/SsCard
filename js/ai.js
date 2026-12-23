@@ -1,167 +1,107 @@
-// 在瀏覽器裡跑的影像辨識（MediaPipe Tasks）
-// - EfficientNet-Lite2：ImageNet 1000 類細分類
-// - EfficientDet-Lite0：COCO 80 類物件偵測，用來找出主角、校正分類
-// - BlazeFace：臉部偵測，用來判斷人物卡
-import { LABELS_ZH, LABELS_EN } from "./labels.js?v=11";
+// 辨識介面：把影像交給背景執行緒的辨識核心（ai-core.js），並提供物種資料
+import { LABELS_ZH, LABELS_EN } from "./labels.js?v=12";
+import { EXTRA, EXTRA_BASE, CANON, LABEL_ROWS } from "./vocab.js?v=12";
 
-const MP_VER = "0.10.21";
-const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
-const GCS = "https://storage.googleapis.com/mediapipe-models";
-const CLS_MODELS = [
-  `${GCS}/image_classifier/efficientnet_lite2/int8/1/efficientnet_lite2.tflite`,
-  `${GCS}/image_classifier/efficientnet_lite0/int8/1/efficientnet_lite0.tflite`,
-];
-const DET_MODEL = `${GCS}/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite`;
-const FACE_MODEL = `${GCS}/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite`;
+const V = "?v=12";
+const SELF_TEST = "+vzxCv4L8ggMAQIJA/v4/RH9/vX7AP76+wf//wAFAQP+BgIKB/v2+QUCAP/Y+/gH+voJBPb9///7BPkI+f/9/uv5AgUDAA3/APj6B/n7+P0SAPj1BAH8DwEB7wQBA/v//wL4AP4C/hMGAPz5/gAABAD+/voGABAR/P37BwbyBv0I/f0C/Qb/+/0BAW35Bv0RAOv8BQP4AfwG9PsC+PkB+/n2+QkC+/YD//78Afn7BPwDBAMB/f//AfsD9/wH/gQB/QAUBhAC+gYCAwANAv78/Qf6AwX+/fzz/vgABgIGCAQFBQwJAQf//v4CAwAD8f3/9wEA/PsC5gH5+QUDAP/9Cw3rBwX5+wEB8/38+wD+CAT7Bv/8APoDAO/9+/76BOn9//7+fwEE//78+wkCA/z1/wwK+wH+BAb1AwMD/PwHAwACBQH7/f4CChEUBgoDBgUF9//3Av8E9fYJCQD0//YE/v72AADz+9f4Au8BAPsO+f/6/vv+/AUC3vj8BAIBA/4J+hP+Af38APoA/wj4A/38/P4BAAAfAfYD/RH2BvQFAfzqAv4BAgUD9wL3/PwCBAQGAAUE/AX9/wQB+/79B/cBCvj5BAL///n8DfUF+//58f3/+wEN/v77Fv/3A/v/APr7+gH7Ew0AAwP+//v/8wcCAgAEBgr7GQcEFfsA+f/4AgA=";
 
-let classifier = null, detector = null, faceDetector = null;
-let state = "idle"; // idle | loading | ready | failed
-let readyPromise = null;
-
-export const aiState = () => state;
-
-export function initAI(onStatus = () => {}) {
-  if (readyPromise) return readyPromise;
-  state = "loading";
-  onStatus(state);
-  readyPromise = (async () => {
-    try {
-      const vision = await import(`${MP_BASE}/vision_bundle.mjs`);
-      const fileset = await vision.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
-      let lastErr;
-      for (const url of CLS_MODELS) {
-        try {
-          classifier = await vision.ImageClassifier.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: url, delegate: "CPU" },
-            runningMode: "IMAGE",
-            maxResults: 25,
-          });
-          break;
-        } catch (e) { lastErr = e; }
-      }
-      if (!classifier) throw lastErr;
-      state = "ready";
-      // 偵測模型在背景載入，沒載完也能先拍
-      vision.ObjectDetector.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: DET_MODEL, delegate: "CPU" },
-        runningMode: "IMAGE", maxResults: 8, scoreThreshold: 0.3,
-      }).then(d => { detector = d; }).catch(e => console.warn("物件偵測載入失敗", e));
-      vision.FaceDetector.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: FACE_MODEL, delegate: "CPU" },
-        runningMode: "IMAGE", minDetectionConfidence: 0.6,
-      }).then(d => { faceDetector = d; }).catch(e => console.warn("臉部偵測載入失敗", e));
-    } catch (e) {
-      console.warn("AI 載入失敗", e);
-      state = "failed";
-    }
-    onStatus(state);
-    return state === "ready";
-  })();
-  return readyPromise;
-}
-
-const norm = s => String(s || "").toLowerCase().replace(/_/g, " ").trim();
-
-// 把模型回傳的類別對應到 0–999 的 ImageNet 索引（容忍有無 background 偏移）
-function resolveIndex(cat) {
-  const name = norm(cat.categoryName || cat.displayName);
-  const i = cat.index;
-  if (LABELS_EN[i] === name) return i;
-  if (LABELS_EN[i - 1] === name) return i - 1;
-  return LABELS_EN.indexOf(name);
-}
-
-// COCO 類別：[英文, 中文, 類別, 相容的 ImageNet 索引（數字或 [起, 迄]）]
+// ---------- 物種資料 ----------
+// COCO 類別：[英文, 中文, 類別, 相容的 ImageNet 代碼（數字或 [起, 迄]）, 相容的擴充物種（中文名）]
+const R = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 export const COCO_LIST = [
   ["person", "人物", "person", []],
-  ["bicycle", "腳踏車", "vehicle", [444, 671, 870]],
-  ["car", "汽車", "vehicle", [407, 436, 468, 475, 479, 511, 581, 609, 627, 656, 661, 717, 734, 751, 817, 864]],
-  ["motorcycle", "機車", "vehicle", [665, 670]],
+  ["bicycle", "腳踏車", "vehicle", [444, 671, 870], "摺疊腳踏車 自行車道"],
+  ["car", "汽車", "vehicle", [407, 436, 468, 475, 479, 511, 581, 609, 627, 656, 661, 717, 734, 751, 817, 864], "古董車 電動車 紅色跑車 車內 停車場 玩具車"],
+  ["motorcycle", "機車", "vehicle", [670, 665], "電動機車"],
   ["airplane", "飛機", "vehicle", [404, 895, 908]],
-  ["bus", "公車", "vehicle", [654, 779, 874]],
-  ["train", "火車", "vehicle", [466, 547, 565, 705, 820, 829]],
-  ["truck", "卡車", "vehicle", [555, 569, 675, 717, 734, 864, 867]],
-  ["boat", "船", "vehicle", [403, 472, 484, 510, 554, 576, 625, 628, 694, 724, 780, 814, 833, 871, 913, 914]],
+  ["bus", "公車", "vehicle", [654, 779, 874], "雙層巴士 遊覽車"],
+  ["train", "火車", "vehicle", [466, 547, 565, 705, 820, 829], "捷運列車 輕軌電車 月台 火車站"],
+  ["truck", "卡車", "vehicle", [555, 569, 675, 717, 734, 864, 867], "小貨車 油罐車 水泥車 餐車"],
+  ["boat", "船", "vehicle", [403, 472, 484, 510, 554, 576, 625, 628, 694, 724, 780, 814, 833, 871, 913, 914], "遊艇 渡輪 帆船 竹筏 龍舟 模型船 港口"],
   ["traffic light", "紅綠燈", "item", [920]],
   ["fire hydrant", "消防栓", "item", []],
   ["stop sign", "停車標誌", "item", [919]],
   ["parking meter", "停車收費表", "item", [704]],
   ["bench", "長椅", "item", [703]],
-  ["bird", "鳥", "bird", [[7, 24], [80, 100], [127, 146]]],
-  ["cat", "貓", "cat", [[281, 287]]],
-  ["dog", "狗", "dog", [[151, 275]]],
-  ["horse", "馬", "mammal", [339, 603]],
-  ["sheep", "綿羊", "mammal", [348, 349]],
-  ["cow", "牛", "mammal", [345, 346, 347]],
+  ["bird", "鳥", "bird", [...R(7, 24), ...R(80, 100), ...R(127, 146)], "@bird"],
+  ["cat", "貓", "cat", R(281, 287), "@cat"],
+  ["dog", "狗", "dog", R(151, 275), "@dog"],
+  ["horse", "馬", "mammal", [339, 603], "白馬 迷你馬 賽馬"],
+  ["sheep", "綿羊", "mammal", [348, 349], "小羊 山羊"],
+  ["cow", "牛", "mammal", [345, 346, 347], "乳牛 犛牛"],
   ["elephant", "大象", "mammal", [101, 385, 386]],
-  ["bear", "熊", "mammal", [[294, 297], 388]],
+  ["bear", "熊", "mammal", [294, 295, 296, 297, 388], "台灣黑熊"],
   ["zebra", "斑馬", "mammal", [340]],
   ["giraffe", "長頸鹿", "mammal", []],
   ["backpack", "背包", "wear", [414]],
-  ["umbrella", "雨傘", "item", [879]],
-  ["handbag", "手提包", "wear", [748]],
+  ["umbrella", "雨傘", "item", [879], "油紙傘 雨傘架"],
+  ["handbag", "手提包", "wear", [748], "側背包 名牌包 帆布袋 紙袋"],
   ["tie", "領帶", "wear", [451, 457, 906]],
   ["suitcase", "行李箱", "item", []],
   ["frisbee", "飛盤", "sport", []],
-  ["skis", "滑雪板", "sport", [795]],
-  ["snowboard", "單板滑雪板", "sport", [795]],
+  ["skis", "滑雪板", "sport", [795], "滑雪"],
+  ["snowboard", "單板滑雪板", "sport", [795], "滑雪"],
   ["sports ball", "球", "sport", [429, 430, 522, 574, 722, 768, 805, 852, 890]],
   ["kite", "風箏", "item", []],
-  ["baseball bat", "球棒", "sport", []],
-  ["baseball glove", "棒球手套", "sport", []],
-  ["skateboard", "滑板", "sport", []],
-  ["surfboard", "衝浪板", "sport", []],
-  ["tennis racket", "網球拍", "sport", [752]],
-  ["bottle", "瓶子", "item", [440, 720, 737, 898, 901, 907]],
-  ["wine glass", "酒杯", "item", [441, 572, 966]],
-  ["cup", "杯子", "item", [441, 504, 967, 968]],
-  ["fork", "叉子", "item", []],
-  ["knife", "刀子", "item", [499, 623]],
-  ["spoon", "湯匙", "item", [618, 910]],
-  ["bowl", "碗", "item", [659, 809, 925]],
+  ["baseball bat", "球棒", "sport", [], "棒球比賽"],
+  ["baseball glove", "棒球手套", "sport", [], "棒球比賽"],
+  ["skateboard", "滑板", "sport", [], "滑板場"],
+  ["surfboard", "衝浪板", "sport", [], "衝浪"],
+  ["tennis racket", "網球拍", "sport", [752], "羽球拍"],
+  ["bottle", "瓶子", "item", [440, 720, 737, 898, 901, 907], "玻璃瓶 瓶裝水 保溫瓶 醬油 番茄醬 辣椒醬 食用油 洗髮精 寶特瓶 清酒 洗碗精 酒精噴瓶 膠水"],
+  ["wine glass", "酒杯", "item", [441, 572, 966], "香檳 玻璃杯 雞尾酒 威士忌"],
+  ["cup", "杯子", "item", [968, 441, 504, 967], "玻璃杯 茶杯 紙杯 外帶咖啡 珍珠奶茶 奶茶 冰紅茶 綠茶 熱茶 拿鐵咖啡 卡布奇諾 黑咖啡 抹茶拿鐵 冰咖啡 牛奶 果昔 啤酒"],
+  ["fork", "叉子", "item", [], "餐具組"],
+  ["knife", "刀子", "item", [499, 623], "餐具組"],
+  ["spoon", "湯匙", "item", [618, 910], "餐具組"],
+  ["bowl", "碗", "item", [659, 809], "木碗"],
   ["banana", "香蕉", "food", [954]],
   ["apple", "蘋果", "food", [948]],
-  ["sandwich", "三明治", "food", [933]],
-  ["orange", "柳橙", "food", [950, 951]],
+  ["sandwich", "三明治", "food", [933], "吐司"],
+  ["orange", "柳橙", "food", [950, 951], "橘子 葡萄柚 金桔"],
   ["broccoli", "青花菜", "food", [937, 938]],
   ["carrot", "紅蘿蔔", "food", []],
-  ["hot dog", "熱狗", "food", [934]],
+  ["hot dog", "熱狗", "food", [934], "香腸"],
   ["pizza", "披薩", "food", [963]],
   ["donut", "甜甜圈", "food", []],
-  ["cake", "蛋糕", "food", [927]],
-  ["chair", "椅子", "item", [423, 559, 765, 857]],
-  ["couch", "沙發", "item", [831]],
-  ["potted plant", "盆栽", "plant", [738]],
-  ["bed", "床", "item", [431, 516, 520, 564, 750]],
-  ["dining table", "餐桌", "item", [526, 532]],
-  ["toilet", "馬桶", "item", [861]],
-  ["tv", "電視", "tech", [598, 664, 782, 851]],
+  ["cake", "蛋糕", "food", [927], "生日蛋糕 起司蛋糕 巧克力蛋糕 草莓蛋糕 提拉米蘇 杯子蛋糕 千層蛋糕 蛋糕捲"],
+  ["chair", "椅子", "item", [423, 559, 765, 857], "辦公椅 凳子 懶骨頭沙發"],
+  ["couch", "沙發", "item", [831], "客廳 懶骨頭沙發"],
+  ["potted plant", "盆栽", "plant", [738], "多肉植物 龜背芋 虎尾蘭 黃金葛 琴葉榕 盆景 發財樹 仙人掌 石蓮花 綠之鈴 盆栽架 蘆薈"],
+  ["bed", "床", "item", [431, 516, 520, 564, 750], "臥室 床墊"],
+  ["dining table", "餐桌", "item", [532, 526], "折疊桌"],
+  ["toilet", "馬桶", "item", [861], "浴室"],
+  ["tv", "電視", "tech", [851, 598, 664, 782], "映像管電視"],
   ["laptop", "筆電", "tech", [527, 590, 620, 681]],
   ["mouse", "滑鼠", "tech", [673]],
-  ["remote", "遙控器", "tech", [761]],
-  ["keyboard", "鍵盤", "tech", [508, 810, 878]],
-  ["cell phone", "手機", "tech", [487, 590, 605]],
+  ["remote", "遙控器", "tech", [761], "遊戲手把"],
+  ["keyboard", "鍵盤", "tech", [508, 810, 878], "電競鍵盤"],
+  ["cell phone", "手機", "tech", [487, 590, 605], "平板電腦"],
   ["microwave", "微波爐", "tech", [651]],
   ["oven", "烤箱", "tech", [827]],
   ["toaster", "烤麵包機", "tech", [859]],
-  ["sink", "水槽", "item", [896]],
+  ["sink", "水槽", "item", [896], "水龍頭 髒碗盤 浴室鏡櫃"],
   ["refrigerator", "冰箱", "tech", [760]],
-  ["book", "書", "item", [446, 917, 921]],
-  ["clock", "時鐘", "item", [409, 530, 892]],
-  ["vase", "花瓶", "item", [883]],
-  ["scissors", "剪刀", "item", []],
-  ["teddy bear", "泰迪熊", "item", [850]],
+  ["book", "書", "item", [446, 917, 921], "書堆 筆記本 字典 手帳 雜誌"],
+  ["clock", "時鐘", "item", [409, 530, 892], "鬧鐘 手錶"],
+  ["vase", "花瓶", "item", [883], "青花瓷 花藝 花束"],
+  ["scissors", "剪刀", "item", [], "園藝剪"],
+  ["teddy bear", "泰迪熊", "item", [850], "絨毛玩偶"],
   ["hair drier", "吹風機", "tech", [589]],
   ["toothbrush", "牙刷", "item", []],
 ];
-const COCO_ALIAS = { tvmonitor: "tv", motorbike: "motorcycle", aeroplane: "airplane", sofa: "couch", pottedplant: "potted plant", diningtable: "dining table", "hair dryer": "hair drier", cellphone: "cell phone" };
-const COCO_INDEX = new Map(COCO_LIST.map((c, i) => [c[0], i]));
-// 常出現在背景的東西，選主角時降低權重
-const WEAK = new Set(["dining table", "bed", "couch", "bench", "chair"]);
+const EX = new Map(EXTRA.map(e => [e.k, e]));
+const EX_ZH = new Map(EXTRA.map(e => [e.zh, e.k]));
+const ZH0 = LABELS_ZH.map(s => s.split("@"));
+
+// 舊卡片裡重複收錄的類別統一到同一個物種
+export const canonIndex = i => CANON[i] ?? i;
+export const isDupKey = i => i in CANON;
 
 export function categoryOf(index) {
-  const i = index;
+  const i = canonIndex(index);
   if (i < 0) return "mystery";
+  if (i >= EXTRA_BASE) return EX.get(i)?.cat || "item";
   if (i >= 1000) return COCO_LIST[i - 1000]?.[2] || "item";
   if (i <= 6 || (i >= 389 && i <= 397)) return "fish";
   if ((i >= 7 && i <= 24) || (i >= 80 && i <= 100) || (i >= 127 && i <= 146)) return "bird";
@@ -176,136 +116,134 @@ export function categoryOf(index) {
   if (i >= 924 && i <= 969) return "food";
   if (i >= 970 && i <= 980) return "scene";
   if (i >= 981 && i <= 983) return "person";
-  const tag = (LABELS_ZH[i] || "").split("@")[1];
-  return { v: "vehicle", e: "building", m: "music", o: "wear", t: "tech", s: "sport" }[tag] || "item";
+  return { v: "vehicle", e: "building", m: "music", o: "wear", t: "tech", s: "sport" }[ZH0[i]?.[1]] || "item";
 }
+export function zhName(index) {
+  const i = canonIndex(index);
+  return (i >= EXTRA_BASE ? EX.get(i)?.zh : i >= 1000 ? COCO_LIST[i - 1000]?.[1] : ZH0[i]?.[0]) || "";
+}
+export function enNameOf(index) {
+  const i = canonIndex(index);
+  return (i >= EXTRA_BASE ? EX.get(i)?.en : i >= 1000 ? COCO_LIST[i - 1000]?.[0] : LABELS_EN[i]) || "";
+}
+export const keyByZh = zh => EX_ZH.get(zh) ?? null;
+const extraByCat = c => EXTRA.filter(e => e.cat === c).map(e => e.k);
 
-export const zhName = i => (i >= 1000 ? COCO_LIST[i - 1000]?.[1] : (LABELS_ZH[i] || "").split("@")[0]) || "";
-
-// 所有可收集物種（ImageNet 1000 類 + 不在 ImageNet 裡的 COCO 類別 + 人物）
-export const SPECIES_KEYS = (() => {
+// 所有可收集物種（字串代碼）。OLD_KEYS 是舊版 1080 種的順序，用來保持圖鑑編號不變
+export const OLD_KEYS = (() => {
   const keys = [];
   for (let i = 0; i < 1000; i++) keys.push(String(i));
   COCO_LIST.forEach((c, i) => { if (i > 0) keys.push(String(1000 + i)); });
   keys.push("p");
   return keys;
 })();
+export const SPECIES_KEYS = [...OLD_KEYS.filter(k => k === "p" || !isDupKey(+k)), ...EXTRA.map(e => String(e.k))];
 
-function compatible(spec, idx) {
-  return spec.some(s => Array.isArray(s) ? idx >= s[0] && idx <= s[1] : idx === s);
+// ---------- 與辨識核心溝通 ----------
+const rowKeys = [...R(0, 999), ...COCO_LIST.map((_, i) => 1000 + i).filter(k => k > 1000 && !isDupKey(k)), ...EXTRA.map(e => e.k), ...R(1, 10).map(i => -i)];
+if (rowKeys.length !== LABEL_ROWS) console.error("詞彙列數不符", rowKeys.length, LABEL_ROWS);
+const cocoSpec = {};
+COCO_LIST.forEach(([en, , , ids, extra], i) => {
+  const own = canonIndex(1000 + i), ex = !extra ? [] : extra[0] === "@" ? extraByCat(extra.slice(1)) : extra.split(" ").map(z => EX_ZH.get(z)).filter(Boolean);
+  cocoSpec[en] = [...new Set([own, ...ids, ...ex])];
+});
+
+let worker = null, core = null, seq = 0, status = { base: "idle", pro: "idle", progress: 0 }, readyP = null;
+const wait = new Map(), subs = new Set();
+export const aiStatus = () => status;
+export const aiState = () => (status.base === "ready" || status.pro === "ready" ? "ready" : status.base === "failed" && status.pro !== "loading" ? "failed" : status.base === "idle" ? "idle" : "loading");
+export const onAI = fn => { subs.add(fn); fn(status); return () => subs.delete(fn); };
+function setStatus(s) { status = s; subs.forEach(f => f(s)); }
+
+function call(op, payload = {}, transfer = []) {
+  if (core) {
+    if (op === "recognize" || op === "live" || op === "focus") return new Promise(r => setTimeout(r, 0)).then(() => core[op](new ImageData(new Uint8ClampedArray(payload.buf), payload.size, payload.size)));
+    if (op === "pro") return core.loadPro();
+    if (op === "reset") return Promise.resolve(core.resetLive());
+  }
+  return new Promise((res, rej) => { const id = ++seq; wait.set(id, [res, rej]); worker.postMessage({ id, op, ...payload }, transfer); });
+}
+export const aiConfig = (opts = {}) => ({ base: new URL("../", import.meta.url).href, labelsEn: LABELS_EN, rowKeys, coco: cocoSpec, selfTest: SELF_TEST, pro: opts.pro !== false, gpu: opts.gpu !== false });
+export function initAI(opts = {}) {
+  if (readyP) return readyP;
+  const cfg = aiConfig(opts);
+  setStatus({ ...status, base: "loading" });
+  const viaWorker = () => new Promise((res, rej) => {
+    worker = new Worker(new URL("./ai-worker.js" + V, import.meta.url));
+    worker.onerror = e => rej(new Error(e.message || "worker"));
+    worker.onmessage = ({ data }) => {
+      if (data.ev === "state") { setStatus(data.s); return; }
+      const w = wait.get(data.id); if (!w) return; wait.delete(data.id);
+      data.err ? w[1](new Error(data.err)) : w[0](data.out);
+    };
+    call("init", { cfg }).then(res, rej);
+  });
+  const viaMain = async () => {   // 不支援背景執行緒的瀏覽器：在主執行緒跑
+    if (!self.SsAI) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = new URL("./ai-core.js" + V, import.meta.url).href; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    core = self.SsAI; await core.init(cfg, setStatus);
+  };
+  readyP = viaWorker().catch(async e => { console.warn("背景辨識無法啟動，改用主執行緒", e); try { worker?.terminate(); } catch {} worker = null; wait.clear(); await viaMain(); }).catch(e => { console.warn(e); setStatus({ ...status, base: "failed" }); });
+  return readyP;
+}
+const canRun = () => (worker || core) && (status.base === "ready" || status.pro === "ready");
+async function waitReady(ms) {
+  if (canRun()) return true;
+  if (!readyP) initAI();
+  const t = Date.now();
+  while (Date.now() - t < ms) { if (canRun()) return true; if (aiState() === "failed") return false; await new Promise(r => setTimeout(r, 120)); }
+  return canRun();
 }
 
-function view(src, sx, sy, sw, sh, flip, size = 288) {
-  const c = document.createElement("canvas");
-  c.width = c.height = size;
-  const ctx = c.getContext("2d");
-  ctx.imageSmoothingQuality = "high";
-  if (flip) { ctx.translate(size, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(src, sx, sy, sw, sh, 0, 0, size, size);
-  return c;
+// 從畫面來源取出正方形像素（RGBA）
+let grabCv = null;
+export function grab(source, sx, sy, s, size, mirror) {
+  grabCv = grabCv || document.createElement("canvas");
+  grabCv.width = grabCv.height = size;
+  const c = grabCv.getContext("2d", { willReadFrequently: true });
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+  c.setTransform(mirror ? -1 : 1, 0, 0, 1, mirror ? size : 0, 0);
+  c.drawImage(source, sx, sy, s, s, 0, 0, size, size);
+  return { buf: c.getImageData(0, 0, size, size).data.buffer, size };
 }
 
-// 從偵測結果挑出畫面主角：信心 × 面積 × 靠近中央
-function pickMain(dets, S) {
-  let best = null, bw = 0;
-  for (const d of dets) {
-    const c = d.categories?.[0];
-    if (!c) continue;
-    let name = norm(c.categoryName || c.displayName);
-    name = COCO_ALIAS[name] || name;
-    if (!COCO_INDEX.has(name)) continue;
-    const b = d.boundingBox;
-    const area = (b.width * b.height) / (S * S);
-    const dist = Math.hypot((b.originX + b.width / 2) / S - 0.5, (b.originY + b.height / 2) / S - 0.5);
-    let w = c.score * (0.35 + Math.sqrt(area)) * (1 - 0.8 * dist);
-    if (WEAK.has(name)) w *= 0.5;
-    if (w > bw) { bw = w; best = { name, id: COCO_INDEX.get(name), score: c.score, area, box: b }; }
+const item = ([k, s]) => ({ index: k, score: s, zh: zhName(k), en: enNameOf(k), cat: categoryOf(k) });
+// 判斷是不是人物卡
+function personOf(r, top) {
+  const f = r.faces.filter(x => x.score > 0.6).sort((a, b) => b.area - a.area)[0];
+  const body = r.main?.name === "person" && r.main.score > 0.55 ? r.main : null;
+  const best = top[0]?.score || 0;
+  // 小狗、玩具、圓圓的東西偶爾會被當成臉：圖文模型很確定是別的東西時，以它為準
+  const doubt = r.clip && ((best > 0.55 && r.person < 0.1) || (f && f.score < 0.75 && r.person < 0.02));
+  if (f && f.area > 0.07 && !doubt) return { score: f.score, area: f.area, by: "face" };
+  const other = r.main && r.main.name !== "person" && f && r.main.area > f.area * 3;
+  if (r.clip) {
+    if (r.person > 0.3 && r.person >= best * 0.9) return { score: Math.max(r.person, body?.score || 0), area: f?.area || body?.area || 0.1, by: "scene" };
+    if (f && f.area > 0.025 && !other && !doubt && best < 0.45 && r.person > 0.02) return { score: f.score, area: f.area, by: "face" };
+    if (body && body.area > 0.12 && best < 0.22 && r.person > 0.1) return { score: body.score, area: body.area, by: "body" };
+    return null;
   }
-  return best;
+  if (f && f.area > 0.02 && !other) return { score: f.score, area: f.area, by: "face" };
+  if (body && body.area > 0.06) return { score: body.score, area: body.area, by: "body" };
+  return null;
 }
 
-// 回傳 { ok, top:[{index, score, zh, en, cat}], face:{score, area}|null, main }
-export async function recognize(canvas, waitMs = 15000) {
-  if (state !== "ready") {
-    if (state === "idle") initAI();
-    await Promise.race([readyPromise, new Promise(r => setTimeout(r, waitMs))]);
-  }
-  if (state !== "ready" || !classifier) return { ok: false, top: [], face: null };
-  const S = canvas.width;
-
-  // 1. 物件偵測找主角
-  let main = null;
-  if (detector) {
-    try { main = pickMain(detector.detect(canvas).detections || [], S); } catch (e) { console.warn(e); }
-  }
-
-  // 2. 多個視角辨識後加權平均（整張、鏡像、中央放大、主角特寫）
-  const views = [
-    { c: view(canvas, 0, 0, S, S, false), w: 1 },
-    { c: view(canvas, 0, 0, S, S, true), w: 0.8 },
-    { c: view(canvas, S * 0.125, S * 0.125, S * 0.75, S * 0.75, false), w: 0.8 },
-  ];
-  if (main && main.area < 0.75 && main.area > 0.03) {
-    const b = main.box;
-    let side = Math.max(b.width, b.height) * 1.25;
-    side = Math.min(S, Math.max(side, S * 0.25));
-    const cx = b.originX + b.width / 2, cy = b.originY + b.height / 2;
-    const sx = Math.min(S - side, Math.max(0, cx - side / 2)), sy = Math.min(S - side, Math.max(0, cy - side / 2));
-    const w = WEAK.has(main.name) ? 0.6 : 1.4;
-    views.push({ c: view(canvas, sx, sy, side, side, false), w });
-    views.push({ c: view(canvas, sx, sy, side, side, true), w: w * 0.8 });
-  }
-  const agg = new Map();
-  let wsum = 0;
-  for (const v of views) {
-    try {
-      const cats = classifier.classify(v.c)?.classifications?.[0]?.categories || [];
-      wsum += v.w;
-      for (const c of cats) {
-        const idx = resolveIndex(c);
-        if (idx >= 0) agg.set(idx, (agg.get(idx) || 0) + c.score * v.w);
-      }
-    } catch (e) { console.warn(e); }
-  }
-  let top = [...agg.entries()]
-    .map(([index, s]) => ({ index, score: s / (wsum || 1), zh: zhName(index), en: LABELS_EN[index], cat: categoryOf(index) }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 10);
-
-  // 3. 用偵測到的主角校正分類結果
-  if (main && main.name !== "person") {
-    const [en, zh, cat, spec] = COCO_LIST[main.id];
-    const ok = t => compatible(spec, t.index);
-    if (top[0] && ok(top[0])) {
-      // 偵測與分類一致：信心度一起考量
-      top[0].score = Math.max(top[0].score, (top[0].score + main.score) / 2);
-    } else {
-      const bi = top.findIndex(t => ok(t) && t.score >= 0.03);
-      const strongTop = top[0] && top[0].score >= 0.55;
-      if (bi > 0 && main.score >= 0.4) {
-        const [b] = top.splice(bi, 1);
-        b.score = Math.max(b.score, (b.score + main.score) / 2);
-        top.unshift(b);
-      } else if (bi < 0 && main.score >= 0.5 && !strongTop && !(WEAK.has(main.name) && main.score < 0.7)) {
-        top.unshift({ index: 1000 + main.id, score: main.score, zh, en, cat, coco: true });
-      }
-    }
-  }
-
-  // 4. 人物：主角是人，或有夠大的臉
-  let face = null;
-  if (main && main.name === "person" && main.score > 0.55 && main.area > 0.06) {
-    face = { score: main.score, area: main.area, by: "body" };
-  }
-  if (faceDetector) {
-    try {
-      for (const f of faceDetector.detect(canvas).detections || []) {
-        const s = f.categories?.[0]?.score ?? 0;
-        const area = (f.boundingBox.width * f.boundingBox.height) / (S * S);
-        const mainIsOther = main && main.name !== "person" && main.area > area * 3;
-        if (s > 0.6 && area > 0.02 && !mainIsOther && (!face || area > face.area)) face = { score: s, area, by: "face" };
-      }
-    } catch (e) { console.warn(e); }
-  }
-  return { ok: true, top, face, main: main ? { name: main.name, score: main.score, area: main.area } : null };
+// 辨識一張正方形影像：回傳 { ok, top:[{index, score, zh, en, cat}], face, main, vec }
+export async function recognize(px, waitMs = 20000) {
+  if (!(await waitReady(waitMs))) return { ok: false, top: [], face: null };
+  try {
+    const r = await call("recognize", px, worker ? [px.buf] : []);
+    const top = r.top.map(item);
+    return { ok: true, top: r.unknown > 0.6 ? [] : top, face: personOf(r, top), main: r.main, vec: r.vec, ms: r.ms, clip: r.clip };
+  } catch (e) { console.warn(e); return { ok: false, top: [], face: null }; }
 }
+// 即時取景：忙碌時直接跳過，不排隊
+let liveBusy = false;
+export async function liveLook(px) {
+  if (liveBusy || !canRun()) return null;
+  liveBusy = true;
+  try { const r = await call("live", px, worker ? [px.buf] : []); return { ...r, person: r.top.find(t => t[0] === "p")?.[1] || 0, top: r.top.filter(t => t[0] !== "p").map(item) }; }
+  catch (e) { console.warn(e); return null; } finally { liveBusy = false; }
+}
+// 找主角位置：px 是縮進正方形的整張照片
+export async function findMain(px) { if (!canRun()) return null; try { return await call("focus", px, worker ? [px.buf] : []); } catch (e) { console.warn(e); return null; } }
+export const resetLive = () => { if (worker || core) call("reset").catch(() => {}); };

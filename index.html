@@ -4,156 +4,111 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>SsCard 像素相機</title>
-  <meta name="description" content="拍下身邊的東西，AI 辨識後變成有名字、稀有度與說明的像素卡片。">
+  <meta name="description" content="拍下身邊的東西，AI 辨識後變成有名字、稀有度與技能的像素卡片，還能組隊冒險、尋寶、收服怪獸。">
   <meta name="theme-color" content="#0e0f1f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SsCard">
-  <link rel="manifest" href="manifest.webmanifest?v=11">
+  <link rel="manifest" href="manifest.webmanifest?v=12">
   <link rel="icon" href="icons/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
+  <link rel="stylesheet" href="css/game.css?v=12">
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <div class="brand"><span class="logo"></span><div><b>SsCard</b><small>像素相機</small></div></div>
-      <button id="btnDex" class="btn">圖鑑 <b id="dexCount">0</b></button>
+      <div class="brand"><span class="logo"></span><div><b>SsCard</b><small id="pageName">像素相機</small></div></div>
+      <button id="coinPill" class="coin-pill" aria-label="金幣"><span id="coinIcon"></span><b id="coinNum">0</b></button>
     </header>
 
-    <section class="camera">
-      <div class="viewfinder" id="viewfinder">
-        <video id="video" playsinline muted autoplay></video>
-        <canvas id="live" width="32" height="32"></canvas>
-        <div class="corners"><i></i><i></i><i></i><i></i></div>
-        <div id="aiPill" class="pill">AI 載入中…</div>
-        <div id="camMsg" class="cam-msg hidden">
-          <p id="camMsgText">需要相機權限才能拍照</p>
-          <button id="btnRetryCam" class="btn">開啟相機</button>
-          <button class="btn ghost" data-action="upload">改用上傳照片</button>
+    <main>
+      <!-- 拍照 -->
+      <section id="pgCam" class="page camera">
+        <div class="viewfinder" id="viewfinder">
+          <video id="video" playsinline muted autoplay></video>
+          <canvas id="live" width="32" height="32"></canvas>
+          <div class="corners"><i></i><i></i><i></i><i></i></div>
+          <div id="aiPill" class="pill">AI 載入中…</div>
+          <div id="liveTag" class="live-tag hidden" aria-live="polite"><b></b><small></small></div>
+          <div id="camMsg" class="cam-msg hidden">
+            <p id="camMsgText">需要相機權限才能拍照</p>
+            <button id="btnRetryCam" class="btn">開啟相機</button>
+            <button class="btn ghost" data-action="upload">改用上傳照片</button>
+          </div>
+          <div id="flash" class="flash"></div>
         </div>
-        <div id="flash" class="flash"></div>
-      </div>
-
-      <div class="controls">
-        <div class="ctrl-row">
-          <span class="ctrl-label">像素</span>
-          <div class="seg" id="segSize"></div>
+        <div class="shutter-row">
+          <button class="round" data-action="upload" aria-label="上傳照片"><i data-icon="image"></i><span>上傳</span></button>
+          <button id="btnShutter" class="shutter" aria-label="拍照"><i></i></button>
+          <button id="btnFlip" class="round" aria-label="切換鏡頭"><i data-icon="flip"></i><span>翻轉</span></button>
         </div>
-        <div class="ctrl-row">
-          <span class="ctrl-label">色盤</span>
-          <div class="chips" id="palChips"></div>
-        </div>
-        <div class="ctrl-row">
-          <span class="ctrl-label">抖動</span>
-          <button id="btnDither" class="toggle" aria-pressed="false"><i></i></button>
-        </div>
-      </div>
-
-      <div class="shutter-row">
-        <button class="round" data-action="upload" aria-label="上傳照片">
-          <svg viewBox="0 0 16 16"><path d="M2 3h12v10H2zM3 4v6l3-3 2 2 2-3 3 4V4z" fill="currentColor"/></svg>
-          <span>上傳</span>
+        <button id="btnStyle" class="style-row"><i data-icon="brush"></i><span id="styleText"></span><small>調整畫風</small></button>
+        <button id="luckyBar" class="lucky">
+          <span class="lk-label">今日幸運物</span><b id="luckyItem"></b><span class="lk-sub">幸運色・<span id="luckyColor"></span></span>
+          <small id="luckyNote"></small>
         </button>
-        <button id="btnShutter" class="shutter" aria-label="拍照"><i></i></button>
-        <button id="btnFlip" class="round" aria-label="切換鏡頭">
-          <svg viewBox="0 0 16 16"><path d="M5 4l1-2h4l1 2h3v9H2V4zm3 2a3 3 0 100 6 3 3 0 000-6zM8 8a1 1 0 110 2 1 1 0 010-2z" fill="currentColor"/></svg>
-          <span>翻轉</span>
-        </button>
-      </div>
-      <button id="luckyBar" class="lucky">
-        <span class="lk-label">今日幸運物</span><b id="luckyItem"></b><span class="lk-sub">幸運色・<span id="luckyColor"></span></span>
-        <small id="luckyNote"></small>
-      </button>
-      <input id="fileInput" type="file" accept="image/*" hidden>
-    </section>
-  </div>
+        <button id="missionPeek" class="peek"></button>
+        <input id="fileInput" type="file" accept="image/*" hidden>
+      </section>
 
-  <!-- 抽卡結果 / 卡片詳情 -->
-  <div id="cardView" class="overlay hidden" role="dialog" aria-modal="true">
-    <div class="overlay-inner">
-      <div id="scanning" class="scanning hidden">
-        <canvas id="scanImg" width="32" height="32"></canvas>
-        <div class="scanline"></div>
-        <p class="blink">辨識中…</p>
-      </div>
-      <div id="rarityBurst" class="burst hidden"></div>
-      <div id="cardStage" class="card-stage hidden">
-        <div class="card-3d" id="card3d">
-          <div class="card-face front"><canvas id="cardCanvas"></canvas><div class="foil"></div></div>
-          <div class="card-face back"></div>
+      <!-- 圖鑑 -->
+      <section id="pgDex" class="page dex hidden">
+        <div class="progress">
+          <div class="progress-top"><span>物種收集</span><b id="progText">0 / 0</b></div>
+          <div class="bar"><i id="progBar"></i></div>
+          <div id="progSub" class="progress-sub"></div>
         </div>
-      </div>
-      <div id="cardInfo" class="card-info hidden">
-        <div id="reasons" class="reasons"></div>
-        <div class="guesses-wrap">
-          <p class="hint">AI 認錯了嗎？點選其他猜測：</p>
-          <div id="guesses" class="chips"></div>
+        <div class="tabs">
+          <button class="tab on" data-tab="cards">卡片</button>
+          <button class="tab" data-tab="species">圖鑑</button>
+          <button class="tab" data-tab="special">特殊卡</button>
+          <button class="tab" data-tab="monster">怪獸</button>
         </div>
-        <div id="renameRow" class="rename hidden">
-          <input id="renameInput" maxlength="12" placeholder="輸入新名字">
-          <button id="btnRenameOk" class="btn">確定</button>
-        </div>
-        <div class="actions">
-          <button id="btnRename" class="btn ghost">改名</button>
-          <button id="btnShare" class="btn ghost">儲存圖片</button>
-          <button id="btnDelete" class="btn ghost danger">丟棄</button>
-          <button id="btnClose" class="btn">繼續拍</button>
-          <button id="btnTakeAll" class="btn ghost wide hidden">全部收下，之後在圖鑑看</button>
-        </div>
-      </div>
-    </div>
-  </div>
+        <section id="tabCards">
+          <div id="dexStats" class="dex-stats"></div>
+          <div class="dex-sort">
+            <button class="chip on" data-sort="new">最新</button>
+            <button class="chip" data-sort="rare">稀有度</button>
+            <button class="chip" data-sort="power">戰力</button>
+            <button class="chip" data-sort="lv">等級</button>
+          </div>
+          <div id="dexGrid" class="dex-grid"></div>
+          <p id="dexEmpty" class="dex-empty hidden">還沒有卡片，快去拍第一張吧！</p>
+        </section>
+        <section id="tabSpecies" class="hidden">
+          <div class="dex-tools">
+            <input id="dexSearch" type="search" placeholder="搜尋名稱或編號" autocomplete="off" aria-label="搜尋圖鑑">
+            <select id="dexCatSel" aria-label="類別"></select>
+          </div>
+          <div class="dex-tools">
+            <div id="dexFilter" class="chips"></div>
+            <button id="btnHints" class="toggle sm" aria-pressed="false" aria-label="顯示未發現的名稱"><i></i></button>
+            <span class="tool-label">提示</span>
+          </div>
+          <p id="dexCount2" class="hint"></p>
+          <div id="speciesGrid" class="dex-grid entries"></div>
+          <p id="speciesEmpty" class="dex-empty hidden">沒有符合的圖鑑。</p>
+        </section>
+        <section id="tabSpecial" class="hidden">
+          <p class="hint">拍照、收集與遊玩時符合條件，就會額外獲得特殊卡。每張新卡還有 5% 機率變成 ✦異色卡。</p>
+          <div id="spKindChips" class="chips wrap"></div>
+          <div id="specialList"></div>
+        </section>
+        <section id="tabMonster" class="hidden">
+          <p class="hint">在「遊玩」的冒險地圖、無盡塔打贏對手就有機會收服，也能用金幣開怪獸卡包。</p>
+          <div id="monList"></div>
+        </section>
+      </section>
 
-  <!-- 圖鑑 -->
-  <div id="dexView" class="overlay hidden" role="dialog" aria-modal="true">
-    <div class="dex">
-      <header class="dex-head">
-        <h2>卡片圖鑑</h2>
-        <button id="btnDexClose" class="btn">關閉</button>
-      </header>
-      <div class="progress">
-        <div class="progress-top"><span>收集進度</span><b id="progText">0 / 0</b></div>
-        <div class="bar"><i id="progBar"></i></div>
-        <div id="progSub" class="progress-sub"></div>
-      </div>
-      <div class="tabs">
-        <button class="tab on" data-tab="cards">全部卡片</button>
-        <button class="tab" data-tab="species">編號圖鑑</button>
-        <button class="tab" data-tab="special">特殊卡</button>
-      </div>
-      <section id="tabCards">
-        <div id="dexStats" class="dex-stats"></div>
-        <div class="dex-sort">
-          <button class="chip on" data-sort="new">最新</button>
-          <button class="chip" data-sort="rare">稀有度</button>
-        </div>
-        <div id="dexGrid" class="dex-grid"></div>
-        <p id="dexEmpty" class="dex-empty hidden">還沒有卡片，快去拍第一張吧！</p>
-      </section>
-      <section id="tabSpecies" class="hidden">
-        <div class="dex-tools">
-          <input id="dexSearch" type="search" placeholder="搜尋名稱或編號" autocomplete="off">
-          <select id="dexCatSel"></select>
-        </div>
-        <div class="dex-tools">
-          <div id="dexFilter" class="chips"></div>
-          <button id="btnHints" class="toggle sm" aria-pressed="false" title="顯示未發現的名稱"><i></i></button>
-          <span class="tool-label">提示</span>
-        </div>
-        <p id="dexCount2" class="hint"></p>
-        <div id="speciesGrid" class="dex-grid entries"></div>
-        <p id="speciesEmpty" class="dex-empty hidden">沒有符合的圖鑑。</p>
-      </section>
-      <section id="tabSpecial" class="hidden">
-        <p class="hint">特殊卡會在符合條件時額外獲得：拍攝情境、畫面色彩、時段與季節、節日、二十四節氣、星座、每一天的日曆卡、收集成就與類別大師，以及集滿一組主題物種的組合卡。另外每張卡都有 5% 機率變成 ✦異色卡。</p>
-        <div id="spKindChips" class="chips wrap"></div>
-        <div id="specialList"></div>
-      </section>
-    </div>
+      <section id="pgPlay" class="page hidden"></section>
+      <section id="pgTask" class="page hidden"></section>
+      <section id="pgMe" class="page hidden"></section>
+    </main>
   </div>
+  <nav id="nav" class="nav" aria-label="主選單"></nav>
 
   <!-- 圖鑑頁 -->
   <div id="speciesView" class="overlay hidden" role="dialog" aria-modal="true">
@@ -183,7 +138,44 @@
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
-  <script type="module" src="js/app.js?v=11"></script>
+  <!-- 冒險、尋寶等玩法的全螢幕畫面 -->
+  <div id="stage" class="overlay stage hidden"></div>
+
+  <!-- 抽卡結果 / 卡片詳情 -->
+  <div id="cardView" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="overlay-inner">
+      <div id="scanning" class="scanning hidden">
+        <canvas id="scanImg" width="32" height="32"></canvas>
+        <div class="scanline"></div>
+        <p class="blink">辨識中…</p>
+      </div>
+      <div id="rarityBurst" class="burst hidden"></div>
+      <div id="cardStage" class="card-stage hidden">
+        <div class="card-3d" id="card3d">
+          <div class="card-face front"><canvas id="cardCanvas"></canvas><div class="foil"></div></div>
+          <div class="card-face back"></div>
+        </div>
+      </div>
+      <div id="cardInfo" class="card-info hidden">
+        <div id="reasons" class="reasons"></div>
+        <div id="guessWrap" class="guesses-wrap">
+          <p class="hint">AI 認錯了嗎？點選正確的答案：</p>
+          <div id="guesses" class="chips"></div>
+        </div>
+        <div id="battleInfo" class="battle-info"></div>
+        <div class="actions">
+          <button id="btnClose" class="btn primary wide">繼續拍</button>
+          <button id="btnTakeAll" class="btn ghost wide hidden">全部收下，之後在圖鑑看</button>
+          <button id="btnRename" class="btn ghost">改名</button>
+          <button id="btnShare" class="btn ghost">儲存圖片</button>
+          <button id="btnTeam" class="btn ghost">加入隊伍</button>
+          <button id="btnDelete" class="btn ghost danger">丟棄</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="js/main.js?v=12"></script>
 </body>
 </html>

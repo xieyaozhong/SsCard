@@ -220,6 +220,9 @@ export const WHERE = {
   person: "你身邊的人", vehicle: "街道、車站、港口與機場", building: "城市街頭、觀光景點",
   music: "樂器行、音樂教室、演奏會", wear: "衣櫃、服飾店", tech: "家裡、辦公室、3C 賣場",
   sport: "球場、運動中心、運動用品店", item: "家裡、辦公室、各種商店",
+  flower: "花店、公園、花市、鄰居的陽台", fruit: "超市、傳統市場、自家冰箱", dish: "小吃店、夜市、餐廳、自家餐桌", dessert: "甜點店、便利商店、下午茶餐桌", drink: "手搖飲店、便利商店、咖啡廳",
+  nature: "抬頭看天空、郊外、海邊與山上", landmark: "旅行途中（模型、明信片與螢幕上的照片也可以）", kitchen: "家裡的廚房、餐廚用品店", home: "客廳、臥室、浴室、家居賣場", stationery: "書桌、文具店、辦公室",
+  toy: "玩具店、夜市攤位、小朋友的房間", tool: "工具箱、五金行、工地旁", culture: "廟宇、節慶市集、博物館、老街",
 };
 
 export const TIPS = {
@@ -243,12 +246,16 @@ export const TIPS = {
   tech: "關掉螢幕或避開反光，外型會更清楚。",
   sport: "球類可以放在地上，讓它佔滿畫面中央。",
   item: "讓東西放在畫面中央、背景單純，AI 比較容易認出來。",
+  flower: "對準一朵花靠近拍，花心在畫面中央最容易認出來。", fruit: "切開或整顆都可以拍，背景用單色的盤子或桌面最清楚。", dish: "趁熱拍！從斜上方 45 度，讓整盤都在畫面裡。", dessert: "靠近一點拍出層次與質感，旁邊不要放太多東西。",
+  drink: "把整個杯子拍進畫面，從側面拍比從上面拍好認。", nature: "把地平線放平，讓主角佔滿大部分畫面。", landmark: "退遠一點拍下完整的輪廓，招牌角度最容易認出來。", kitchen: "放在乾淨的檯面上，從側面或斜上方拍。",
+  home: "把整個物品拍進畫面，光線亮一點更好認。", stationery: "平放在桌面，從正上方拍，形狀最清楚。", toy: "放在單色背景前，讓整個玩具都入鏡。", tool: "平放拍下完整的形狀，不要被手擋住。", culture: "拍出最有代表性的部分，像是花紋或臉部。",
 };
 
 // 發現難度（1–5 星）
 const DIFF = {
   item: 1, food: 1, tech: 1, wear: 1, dog: 2, cat: 2, plant: 2, vehicle: 2, sport: 2, person: 1,
   music: 3, building: 3, bird: 3, bug: 3, fish: 3, scene: 3, sea: 4, mammal: 4, amphib: 4, reptile: 4,
+  flower: 2, fruit: 1, dish: 2, dessert: 2, drink: 1, nature: 2, landmark: 4, kitchen: 1, home: 1, stationery: 1, toy: 2, tool: 2, culture: 3,
 };
 const LEGENDARY = new Set([51, 69, 147, 148, 149, 270, 279, 289, 296, 388, 403, 48, 812, 833, 974, 980, 649, 657, 755, 2, 3]);
 const COMMON = new Set([487, 620, 504, 968, 898, 879, 414, 999, 409, 508, 673, 851, 670, 281, 282, 954, 950, 1056, 1058]);

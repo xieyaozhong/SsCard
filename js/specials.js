@@ -1,6 +1,8 @@
-// 特殊卡：現象、色彩、時光、成就、節日、組合
-import { STAT_RANGES, mulberry32, CATS, ELEMENTS } from "./cardgen.js?v=11";
-import { SPECIES_KEYS, categoryOf, zhName } from "./ai.js?v=11";
+// 特殊卡：現象、色彩、時光、曆法、節日、紀念日、節氣、星座、生肖、日曆、成就、大師、怪獸、冒險、挑戰、工匠、組合
+import { STAT_RANGES, mulberry32, CATS, ELEMENTS, EDIBLE } from "./cardgen.js?v=12";
+import { SPECIES_KEYS, categoryOf, zhName, keyByZh, canonIndex } from "./ai.js?v=12";
+import { MORE, SETS2, expand, HOUSE_CATS } from "./specials2.js?v=12";
+import { likeKeys } from "./targets.js?v=12";
 
 const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -27,6 +29,13 @@ export function luckyOf(date) {
   const m = date.getMonth() + 1, d = date.getDate(), h = dayHash(m, d);
   const index = LUCKY_ITEMS[h % LUCKY_ITEMS.length];
   return { index, zh: zhName(index), color: LUCKY_COLORS[(h >>> 8) % LUCKY_COLORS.length] };
+}
+// 拍到的東西算不算今天的幸運物（同類的細分物種也算，例如杯子包含玻璃杯、茶杯）
+const luckyCache = new Map();
+export function isLucky(card, date) {
+  if (card.face || card.special || card.monster) return false;
+  const i = luckyOf(date).index; if (!luckyCache.has(i)) luckyCache.set(i, new Set([...expand([String(i)]), ...likeKeys(i)]));
+  return luckyCache.get(i).has(String(canonIndex(card.label?.index ?? -1)));
 }
 const DAYS_IN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const CALENDAR = [];
@@ -70,10 +79,11 @@ const ZODIAC = [["牡羊座", [3, 21], [4, 19], "熱情又勇敢，總是第一�
 // ---- 大師：各類別與各屬性的收集階段 ----
 const CAT_TOTAL = {};
 for (const k of SPECIES_KEYS) { const c = k === "p" ? "person" : categoryOf(+k); CAT_TOTAL[c] = (CAT_TOTAL[c] || 0) + 1; }
+const ALIVE = new Set(["dog", "cat", "mammal", "bird", "fish", "amphib", "reptile", "bug", "sea"]);
 const CAT_MASTERY = Object.entries(CAT_TOTAL).flatMap(([cat, total]) => {
   const t2 = Math.min(Math.max(5, Math.ceil(total * 0.25)), total - 1), t1 = Math.max(1, Math.min(3, t2 - 1));
   const zh = CATS[cat];
-  return [[t1, "見習生", "R", `踏進了${zh}的世界，開始認識牠們的不同。`], [t2, "達人", "SR", `對${zh}已經相當熟悉，能分辨許多不同的種類。`], [total, "大師", "UR", `收集了全部的${zh}！你是這個領域真正的大師。`]]
+  return [[t1, "見習生", "R", `踏進了${zh}的世界，開始認識${ALIVE.has(cat) ? "牠" : cat === "person" ? "他" : "它"}們的不同。`], [t2, "達人", "SR", `對${zh}已經相當熟悉，能分辨許多不同的種類。`], [total, "大師", "UR", `收集了全部的${zh}！你是這個領域真正的大師。`]]
     .map(([n, title, rarity, lore], i) => ({ id: `master_${cat}_${i}`, kind: "大師", name: `${zh}${title}`, rarity, hint: `發現 ${n} 種${zh}${i === 2 ? "（全部）" : ""}`,
       lore, test: c => (c.stats.byCat[cat] || 0) >= n }));
 });
@@ -84,7 +94,7 @@ const EL_MASTERY = Object.entries(ELEMENTS).flatMap(([el, info]) =>
 
 // ---- 組合：集滿一組物種（鍵為物種代碼；{cat, count} 表示該類別任 N 種）----
 const r = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
-export const SETS = [
+const SETS1 = [
   { id: "set_breakfast", name: "完美早餐", rarity: "SR", items: [["咖啡", ["967", "505"]], ["麵包", ["930", "931"]], ["柳橙", ["950", "1049"]], ["香蕉", ["954", "1046"]]] },
   { id: "set_fastfood", name: "速食套餐", rarity: "SR", items: [["漢堡", ["933"]], ["熱狗", ["934", "1052"]], ["披薩", ["963", "1053"]], ["飲料", ["737", "968", "1041"]]] },
   { id: "set_fruit", name: "水果籃", rarity: "SR", items: [["香蕉", ["954", "1046"]], ["鳳梨", ["953"]], ["草莓", ["949"]], ["柳橙", ["950", "1049"]], ["檸檬", ["951"]], ["蘋果", ["948", "1047"]]] },
@@ -107,7 +117,7 @@ export const SETS = [
   { id: "set_rescue", name: "緊急出動", rarity: "SSR", items: [["消防車", ["555"]], ["救護車", ["407"]], ["警車", ["734"]]] },
   { id: "set_harbor", name: "港口", rarity: "SSR", items: [["貨櫃輪", ["510"]], ["快艇", ["814"]], ["帆船", ["780", "914"]], ["燈塔", ["437"]]] },
   { id: "set_dogpark", name: "狗狗公園", rarity: "SR", items: [{ n: "任 5 種犬科", cat: "dog", count: 5 }] },
-  { id: "set_catcafe", name: "貓咪咖啡廳", rarity: "SR", items: [{ n: "任 3 種貓", keys: r(281, 285), count: 3 }] },
+  { id: "set_catcafe", name: "貓咪咖啡廳", rarity: "SR", items: [{ n: "任 3 種貓", keys: HOUSE_CATS, count: 3 }] },
   { id: "set_birdwatch", name: "賞鳥日記", rarity: "SR", items: [{ n: "任 5 種鳥類", cat: "bird", count: 5 }] },
   { id: "set_safari", name: "野生動物園", rarity: "SSR", items: [["獅子", ["291"]], ["老虎", ["292"]], ["大象", ["385", "386", "1020"]], ["斑馬", ["340", "1022"]], ["長頸鹿", ["1023"]]] },
   { id: "set_farm", name: "快樂農場", rarity: "SR", items: [["雞", ["7", "8"]], ["豬", ["341"]], ["牛", ["345", "1019"]], ["羊", ["348", "1018"]], ["馬", ["339", "1017"]]] },
@@ -120,6 +130,8 @@ export const SETS = [
   { id: "set_ancient", name: "遠古時代", rarity: "UR", items: [["三角龍", ["51"]], ["三葉蟲", ["69"]], ["鸚鵡螺", ["117"]]] },
   { id: "set_space", name: "太空任務", rarity: "UR", items: [["太空梭", ["812"]], ["電波望遠鏡", ["755"]], ["天文館", ["727"]]] },
 ];
+for (const st of SETS1) st.items = st.items.map(it => (Array.isArray(it) ? [it[0], expand(it[1])] : it));
+export const SETS = [...SETS1, ...SETS2];
 
 export function setProgress(set, stats) {
   return set.items.map(it => {
@@ -132,7 +144,9 @@ export function setProgress(set, stats) {
   });
 }
 
-// test(ctx)：ctx = { card, a, date, stats, event }
+const zk = t => t.split(" ").map(z => String(keyByZh(z)));
+const SEA = new Set(["973", "975", "977", "978", "976", ...zk("大海 海浪 沙灘 島嶼 海底世界 珊瑚")]), MOUNT = new Set(["970", "972", "979", "980", ...zk("雪山 峽谷 富士山 太魯閣峽谷 大峽谷 雲海")]);
+// test(ctx)：ctx = { card, key, a, date, stats, event, P（玩家紀錄）, info, maxLv, has(id), count(prefix) }
 export const SPECIALS = [
   // ---- 現象：拍攝條件 ----
   { id: "sunset", kind: "現象", name: "夕陽之心", rarity: "SR", hint: "在清晨或黃昏拍下暖色的天空",
@@ -157,15 +171,15 @@ export const SPECIALS = [
     test: c => c.card.element === "wood" && c.a.hueStrength > 0.25 },
   { id: "midnightFood", kind: "現象", name: "深夜食堂", rarity: "SR", hint: "在深夜拍下食物",
     lore: "明知道不該吃，卻還是忍不住。深夜的食物總是特別美味。",
-    test: c => c.card.cat === "food" && c.card.tod === "midnight" },
+    test: c => EDIBLE.has(c.card.cat) && c.card.tod === "midnight" },
   { id: "breakfast", kind: "現象", name: "早安早餐", rarity: "R", hint: "在早上拍下食物",
     lore: "一天的冒險從一頓好早餐開始。攻擊力暫時提升！",
-    test: c => c.card.cat === "food" && (c.card.tod === "dawn" || c.card.tod === "morning") },
+    test: c => EDIBLE.has(c.card.cat) && (c.card.tod === "dawn" || c.card.tod === "morning") },
   { id: "ocean", kind: "現象", name: "海的呼喚", rarity: "SR", hint: "拍下海邊或海洋生物",
     lore: "耳邊響起浪花的聲音。這張卡的背面似乎還留著一點沙子。",
-    test: c => [973, 975, 977, 978].includes(c.card.label?.index) || c.card.cat === "sea" || c.card.cat === "fish" },
+    test: c => SEA.has(c.key) || c.card.cat === "sea" || c.card.cat === "fish" },
   { id: "mountain", kind: "現象", name: "山之王", rarity: "SR", hint: "拍下高山、懸崖或山谷",
-    lore: "站在高處，風很大，世界很小。", test: c => [970, 972, 979, 980].includes(c.card.label?.index) },
+    lore: "站在高處，風很大，世界很小。", test: c => MOUNT.has(c.key) },
   { id: "selfie", kind: "現象", name: "自拍達人", rarity: "R", hint: "拍下一張大大的臉",
     lore: "鏡頭裡的主角，就是你自己。今天的狀態滿分！", test: c => c.card.face && (c.card.face.area || 0) > 0.12 },
   { id: "petLover", kind: "現象", name: "毛孩之友", rarity: "R", hint: "拍下狗或貓",
@@ -183,7 +197,7 @@ export const SPECIALS = [
   { id: "contrast", kind: "現象", name: "光影對決", rarity: "SR", hint: "拍下明暗對比非常強烈的畫面",
     lore: "最亮的光旁邊，總是有最深的影子。", test: c => c.a.contrast > 0.33 },
   { id: "darkFood", kind: "現象", name: "宵夜幽靈", rarity: "R", hint: "在夜晚拍下任何食物或飲料",
-    lore: "冰箱的燈一亮，它就悄悄出現了。", test: c => c.card.cat === "food" && c.card.tod === "night" },
+    lore: "冰箱的燈一亮，它就悄悄出現了。", test: c => EDIBLE.has(c.card.cat) && c.card.tod === "night" },
 
   // ---- 色彩：畫面主色 ----
   ...[["red", "紅之結晶", 345, 15, "熱情的紅色凝結成的結晶，握在手裡會感到一股勇氣。"],
@@ -225,7 +239,7 @@ export const SPECIALS = [
   { id: "birds", kind: "成就", name: "鳥類學家", rarity: "SR", hint: "發現 5 種鳥類",
     lore: "抬頭的次數變多了。每一種鳥鳴都是一段故事。", test: c => (c.stats.byCat.bird || 0) >= 5 },
   { id: "foods", kind: "成就", name: "美食家", rarity: "SR", hint: "發現 5 種食物",
-    lore: "吃遍、拍遍、收藏遍。美食的記憶都化成了卡片。", test: c => (c.stats.byCat.food || 0) >= 5 },
+    lore: "吃遍、拍遍、收藏遍。美食的記憶都化成了卡片。", test: c => Object.entries(c.stats.byCat).reduce((n, [k, v]) => n + (EDIBLE.has(k) ? v : 0), 0) >= 5 },
   { id: "fusion", kind: "成就", name: "合成師", rarity: "SR", hint: "完成一次三卡合成",
     lore: "三張卡化為一張更強的卡，你掌握了合成的奧義。", test: c => c.event === "fuse" },
   { id: "elements", kind: "成就", name: "七屬性大師", rarity: "SSR", hint: "收集火水木光暗土風七種屬性",
@@ -238,7 +252,7 @@ export const SPECIALS = [
     lore: "一週七天，每天都有新的發現。收藏已經成為你的日常。", test: c => c.stats.days >= 7 },
   { id: "days30", kind: "成就", name: "三十日的約定", rarity: "SSR", hint: "在 30 個不同的日子拍照",
     lore: "一個月的堅持，是最珍貴的收藏。", test: c => c.stats.days >= 30 },
-  { id: "allcats", kind: "成就", name: "全類別探險家", rarity: "SSR", hint: "每一個類別都至少發現 1 種",
+  { id: "allcats", kind: "成就", name: "全類別探險家", rarity: "SSR", hint: "在 20 個不同的類別都至少發現 1 種",
     lore: "從動物到樂器、從美食到交通工具，世界的每個角落都有你的足跡。", test: c => c.stats.catsFound >= 20 },
   { id: "ur3", kind: "成就", name: "傳說收藏家", rarity: "UR", hint: "擁有 3 張 UR 卡",
     lore: "三張傳說同時在手，你的收藏已經成為傳說。", test: c => c.stats.ur >= 3 },
@@ -290,10 +304,11 @@ export const SPECIALS = [
     lore: "一年之中夜晚最長的一天，吃碗湯圓暖暖身子。", test: c => ["12/21", "12/22"].includes(md(c.date)) },
 
   { id: "lucky", kind: "現象", name: "幸運降臨", rarity: "SSR", hint: "拍到「今日幸運物」",
-    lore: "今天的幸運物被你找到了！好運會跟著這張卡一起留下來。", test: c => c.card.label?.index === luckyOf(c.date).index && !c.card.face },
+    lore: "今天的幸運物被你找到了！好運會跟著這張卡一起留下來。", test: c => isLucky(c.card, c.date) },
   { id: "sp150", kind: "成就", name: "特殊卡傳奇", rarity: "UR", hint: "擁有 150 張特殊卡",
     lore: "一百五十張特殊卡，每一張都是一段特別的回憶。", test: c => c.stats.specials >= 150 },
   ...TERMS, ...ZODIAC, ...CALENDAR, ...CAT_MASTERY, ...EL_MASTERY,
+  ...MORE.calendar, ...MORE.days, ...MORE.animals, ...MORE.craft, ...MORE.achievements, ...MORE.monsters, ...MORE.adventure, ...MORE.challenge,
   // ---- 組合 ----
   ...SETS.map(s => ({
     id: s.id, kind: "組合", name: s.name, rarity: s.rarity, set: s,
@@ -302,14 +317,16 @@ export const SPECIALS = [
     test: c => setProgress(s, c.stats).every(p => p.done),
   })),
 ];
-export const SPECIAL_KINDS = ["現象", "色彩", "時光", "節日", "節氣", "星座", "日曆", "成就", "大師", "組合"];
-export const specialById = id => SPECIALS.find(s => s.id === id);
+export const SPECIAL_KINDS = ["現象", "色彩", "時光", "曆法", "節日", "紀念日", "節氣", "星座", "生肖", "日曆", "組合", "成就", "大師", "怪獸", "冒險", "挑戰", "工匠"];
+const BY_ID = new Map(SPECIALS.map(s => [s.id, s]));
+export const specialById = id => BY_ID.get(id);
 
 // 收集統計（不含特殊卡）
 export function collectionStats(cards, speciesKey) {
-  const normal = cards.filter(c => !c.special);
+  const normal = cards.filter(c => !c.special && !c.monster), mons = cards.filter(c => c.monster);
   const keys = new Set(), byCatSets = {}, elements = new Set(), days = new Set(), shiny = new Set(), catOf = {}, byElement = {};
-  let ur = 0;
+  let ur = 0, ssr = 0;
+  for (const c of cards) if (!c.special && (c.rarity === "SSR" || c.rarity === "UR")) ssr++;
   for (const c of normal) {
     const k = speciesKey(c);
     elements.add(c.element);
@@ -322,33 +339,39 @@ export function collectionStats(cards, speciesKey) {
     if (c.shiny) shiny.add(k);
     (byCatSets[catOf[k]] ||= new Set()).add(k);
   }
-  const specials = cards.filter(c => c.special);
+  const specials = cards.filter(c => c.special), kinds = {}, monIds = new Set(mons.map(c => c.monster)), family = {};
+  for (const c of specials) kinds[c.kind] = (kinds[c.kind] || 0) + 1;
+  for (const id of monIds) { const f = id.split("_")[0]; family[f] = (family[f] || 0) + 1; }
   const byCat = Object.fromEntries(Object.entries(byCatSets).map(([k, v]) => [k, v.size]));
   return {
     shots: normal.length, species: keys.size, keys, catOf, byCat, byElement, elements: elements.size, days: days.size, ur,
     shinySpecies: shiny.size, catsFound: Object.keys(byCat).length,
-    specials: specials.length,
+    specials: specials.length, kinds, ssr, monsters: monIds.size, bosses: family.boss || 0, family,
+    monElements: new Set(mons.map(c => c.element)).size, monShiny: mons.filter(c => c.shiny).length,
     colors: specials.filter(c => c.special.startsWith("color_")).length,
     sets: specials.filter(c => c.special.startsWith("set_")).length,
   };
 }
 
 // 找出這次新解鎖的特殊卡（同一次解鎖的也會計入「特殊卡收藏家」等成就）
-export function checkSpecials({ card, a, date, cards, speciesKey, event = "capture" }) {
+// event："capture" 拍照、"relabel" 改選答案、"fuse" 合成；其他（battle、hunt、quiz…）是玩法事件，只檢查玩法相關的卡
+export function checkSpecials({ card, a, date, cards, speciesKey, event = "capture", P = null, info = null }) {
   const owned = new Set(cards.filter(c => c.special).map(c => c.special));
+  const shot = event === "capture" || event === "relabel" || event === "fuse", key = card ? speciesKey(card) : "", maxLv = cards.reduce((m, c) => Math.max(m, c.lv || 1), 1);
   const stats = collectionStats(cards, speciesKey);
   const earned = [];
   for (let pass = 0; pass < 3; pass++) {
-    const ctx = { card, a: a || {}, date, stats, event };
+    const ctx = { card: card || {}, key, a: a || {}, date, stats, event, P, info, maxLv, has: id => owned.has(id), count: p => { let n = 0; for (const id of owned) if (id.startsWith(p)) n++; return n; } };
     const found = SPECIALS.filter(s => {
       if (owned.has(s.id)) return false;
+      if (!shot && !s.game && s.kind !== "成就" && s.kind !== "大師") return false;
       if ((s.kind === "現象" || s.kind === "色彩") && !a && !["shinyHunter", "legend"].includes(s.id)) return false;
       try { return !!s.test(ctx); } catch { return false; }
     });
     if (!found.length) break;
     for (const s of found) {
       owned.add(s.id); earned.push(s);
-      stats.specials++;
+      stats.specials++; stats.kinds[s.kind] = (stats.kinds[s.kind] || 0) + 1;
       if (s.id.startsWith("color_")) stats.colors++;
       if (s.id.startsWith("set_")) stats.sets++;
     }
@@ -357,7 +380,9 @@ export function checkSpecials({ card, a, date, cards, speciesKey, event = "captu
 }
 
 // 以觸發的那張卡為底圖（組合卡可傳入拼貼圖），做出特殊卡
+// def.art 是固定的徽章或怪獸圖，不需要儲存圖片
 export function makeSpecialCard(def, base, date, px) {
+  base = base || { element: ["light", "fire", "water", "wood", "wind", "earth", "dark"][def.id.length % 7], color: "", tod: "", size: 36, palette: "", seed: def.id.length * 7919 };
   const rng = mulberry32(((base.seed || 1) ^ date.getTime() ^ def.id.length * 977) >>> 0);
   const [lo, hi] = STAT_RANGES[def.rarity];
   const st = () => Math.round(lo + (hi - lo) * (0.4 + rng() * 0.6));
@@ -365,7 +390,7 @@ export function makeSpecialCard(def, base, date, px) {
   return {
     name: def.name, rarity: def.rarity, cat: "special", special: def.id, kind: def.kind,
     element: base.element, color: base.color, tod: base.tod, size: base.size, palette: base.palette,
-    seed: base.seed, px: px || base.px, shiny: false, face: null,
+    seed: base.seed, px: def.art ? "" : px || base.px, art: def.art || undefined, shiny: false, face: null, lv: 1, exp: 0,
     label: { zh: def.name, en: "", index: -1, score: 0 }, guesses: [],
     stats: { atk: st(), def: st(), spd: st() },
     desc: def.lore, reasons: [reason],
