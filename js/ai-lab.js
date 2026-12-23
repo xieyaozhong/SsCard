@@ -163,10 +163,10 @@ function call(op, payload = {}, transfer = []) {
   }
   return new Promise((res, rej) => { const id = ++seq; wait.set(id, [res, rej]); worker.postMessage({ id, op, ...payload }, transfer); });
 }
+export const aiConfig = (opts = {}) => ({ base: new URL("../", import.meta.url).href, labelsEn: LABELS_EN, rowKeys, coco: cocoSpec, selfTest: SELF_TEST, pro: opts.pro !== false, gpu: opts.gpu !== false });
 export function initAI(opts = {}) {
   if (readyP) return readyP;
-  const base = new URL("../", import.meta.url).href;
-  const cfg = { base, labelsEn: LABELS_EN, rowKeys, coco: cocoSpec, selfTest: SELF_TEST, pro: opts.pro !== false, gpu: opts.gpu !== false };
+  const cfg = aiConfig(opts);
   setStatus({ ...status, base: "loading" });
   const viaWorker = () => new Promise((res, rej) => {
     worker = new Worker(new URL("./ai-worker.js" + V, import.meta.url));
