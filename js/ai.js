@@ -1,8 +1,8 @@
 // 辨識介面：把影像交給背景執行緒的辨識核心（ai-core.js），並提供物種資料
-import { LABELS_ZH, LABELS_EN } from "./labels.js?v=13";
-import { EXTRA, EXTRA_BASE, CANON, LABEL_ROWS } from "./vocab.js?v=13";
+import { LABELS_ZH, LABELS_EN } from "./labels.js?v=14";
+import { EXTRA, EXTRA_BASE, CANON, LABEL_ROWS } from "./vocab.js?v=14";
 
-const V = "?v=13";
+const V = "?v=14";
 const SELF_TEST = "+vzxCv4L8ggMAQIJA/v4/RH9/vX7AP76+wf//wAFAQP+BgIKB/v2+QUCAP/Y+/gH+voJBPb9///7BPkI+f/9/uv5AgUDAA3/APj6B/n7+P0SAPj1BAH8DwEB7wQBA/v//wL4AP4C/hMGAPz5/gAABAD+/voGABAR/P37BwbyBv0I/f0C/Qb/+/0BAW35Bv0RAOv8BQP4AfwG9PsC+PkB+/n2+QkC+/YD//78Afn7BPwDBAMB/f//AfsD9/wH/gQB/QAUBhAC+gYCAwANAv78/Qf6AwX+/fzz/vgABgIGCAQFBQwJAQf//v4CAwAD8f3/9wEA/PsC5gH5+QUDAP/9Cw3rBwX5+wEB8/38+wD+CAT7Bv/8APoDAO/9+/76BOn9//7+fwEE//78+wkCA/z1/wwK+wH+BAb1AwMD/PwHAwACBQH7/f4CChEUBgoDBgUF9//3Av8E9fYJCQD0//YE/v72AADz+9f4Au8BAPsO+f/6/vv+/AUC3vj8BAIBA/4J+hP+Af38APoA/wj4A/38/P4BAAAfAfYD/RH2BvQFAfzqAv4BAgUD9wL3/PwCBAQGAAUE/AX9/wQB+/79B/cBCvj5BAL///n8DfUF+//58f3/+wEN/v77Fv/3A/v/APr7+gH7Ew0AAwP+//v/8wcCAgAEBgr7GQcEFfsA+f/4AgA=";
 
 // ---------- 物種資料 ----------

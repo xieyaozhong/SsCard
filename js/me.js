@@ -1,14 +1,14 @@
 // 我的：紀錄、設定、備份與還原、AI 狀態
-import { aiStatus, aiState, retryPro, SPECIES_KEYS } from "./ai.js?v=13";
-import { SPECIALS } from "./specials.js?v=13";
-import { loadCards, exportData, importData, storageInfo, loadTeach, removeTeach } from "./store.js?v=13";
-import { discoveredCount, monsterCount } from "./collect.js?v=13";
-import { settings, saveSettings } from "./camera.js?v=13";
-import { download } from "./cardview.js?v=13";
-import { P, save, reloadPlayer, totalStars } from "./player.js?v=13";
-import { $, el, btn, toast, dialog, ask, dayKey, emit, on } from "./ui.js?v=13";
+import { aiStatus, aiState, retryPro, SPECIES_KEYS } from "./ai.js?v=14";
+import { SPECIALS } from "./specials.js?v=14";
+import { loadCards, exportData, importData, storageInfo, loadTeach, removeTeach } from "./store.js?v=14";
+import { discoveredCount, monsterCount } from "./collect.js?v=14";
+import { settings, saveSettings } from "./camera.js?v=14";
+import { download } from "./cardview.js?v=14";
+import { P, save, reloadPlayer, totalStars } from "./player.js?v=14";
+import { $, el, btn, toast, dialog, ask, dayKey, emit, on } from "./ui.js?v=14";
 
-export const VERSION = "13";
+export const VERSION = "14";
 const toggle = (on_, label, fn) => { const b = el("button.toggle", { type: "button", ariaLabel: label }, el("i")); b.setAttribute("aria-pressed", String(!!on_)); b.onclick = () => { const v = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(v)); fn(v); }; return b; };
 const row = (title, text, ctl) => el("div.set-row2", el("div", title, text && el("small", text)), ctl);
 const mb = n => (n > 1e6 ? `${(n / 1e6).toFixed(n > 1e8 ? 0 : 1)} MB` : `${Math.round(n / 1e3)} KB`);

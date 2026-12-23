@@ -38,7 +38,7 @@
 - `js/pixel.js`、`render.js`、`art.js`、`scene.js`：像素化與繪圖
 - `js/store.js`、`player.js`：資料儲存（IndexedDB 與 localStorage）；`sw.js`：離線支援
 
-更新程式時，把所有 `?v=13` 和 `sw.js` 的 `sscard-app-v13` 一起加一號。
+更新程式時，把所有 `?v=14` 和 `sw.js` 的 `sscard-app-v14` 一起加一號。
 
 ## 授權
 - 字型：[俐方體11號 Cubic 11](https://github.com/ACh-K/Cubic-11)（SIL OFL 1.1，見 `fonts/Cubic_11-LICENSE.txt`）

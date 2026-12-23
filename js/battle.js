@@ -1,5 +1,5 @@
 // 對戰規則（純邏輯，不碰畫面）：3 對 3、一次上場一張、屬性相剋、能量、技能
-import { RARITIES } from "./cardgen.js?v=13";
+import { RARITIES } from "./cardgen.js?v=14";
 
 // ---------- 屬性相剋：水 → 火 → 木 → 土 → 風 → 水，光暗互剋 ----------
 export const BEATS = { water: "fire", fire: "wood", wood: "earth", earth: "wind", wind: "water" };

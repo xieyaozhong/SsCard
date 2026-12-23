@@ -1,6 +1,6 @@
 // 編號圖鑑：約 2500 種物種的編號、英文名與圖鑑說明
-import { SPECIES_KEYS, OLD_KEYS, COCO_LIST, isDupKey, categoryOf, zhName, enNameOf, canonIndex } from "./ai.js?v=13";
-import { EXTRA } from "./vocab.js?v=13";
+import { SPECIES_KEYS, OLD_KEYS, COCO_LIST, isDupKey, categoryOf, zhName, enNameOf, canonIndex } from "./ai.js?v=14";
+import { EXTRA } from "./vocab.js?v=14";
 
 // 圖鑑的類別順序（篩選選單也用這個順序）
 export const DEX_CAT_ORDER = ["mammal", "dog", "cat", "bird", "fish", "sea", "amphib", "reptile", "bug", "plant", "flower", "fruit", "food", "dish", "dessert", "drink", "scene", "nature", "landmark", "building", "person", "vehicle", "music", "wear", "tech", "sport", "kitchen", "home", "stationery", "toy", "tool", "culture", "item"];

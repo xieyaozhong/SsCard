@@ -1,8 +1,8 @@
 // 相機：串流控制、像素預覽、即時辨識、挑最清楚的一張
-import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut } from "./pixel.js?v=13";
-import { grab, liveLook, resetLive, aiState } from "./ai.js?v=13";
-import { $, el, btn, dialog, sfx } from "./ui.js?v=13";
-import { icon } from "./art.js?v=13";
+import { PALETTES, SIZES, sampleSquare, enhance, quantize, medianCut } from "./pixel.js?v=14";
+import { grab, liveLook, resetLive, aiState } from "./ai.js?v=14";
+import { $, el, btn, dialog, sfx } from "./ui.js?v=14";
+import { icon } from "./art.js?v=14";
 
 // ---------- 設定 ----------
 const SKEY = "sscard.settings.v2";

@@ -1,5 +1,5 @@
 // 像素圖示與徽章：按鈕圖示（SVG）、成就徽章（32×32 圖片）
-import { mulberry32 } from "./cardgen.js?v=13";
+import { mulberry32 } from "./cardgen.js?v=14";
 
 // 每個圖示是 12×12 點陣：1 主色、2 亮部、3 暗部
 export const ICONS = {

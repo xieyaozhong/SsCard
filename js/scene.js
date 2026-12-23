@@ -1,6 +1,6 @@
 // 冒險場景背景：每一章一種像素風景（程式即時繪製，160×146）
-import { CHAPTERS } from "./adventure.js?v=13";
-import { mulberry32 } from "./cardgen.js?v=13";
+import { CHAPTERS } from "./adventure.js?v=14";
+import { mulberry32 } from "./cardgen.js?v=14";
 export const SW = 160, SH = 146;
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * t)).join(",")})`; };

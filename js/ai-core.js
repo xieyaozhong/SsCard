@@ -79,10 +79,14 @@
   // ---------- 載入 ----------
   async function loadRuntime() {
     if (vision) return;
+    // CDN 給 .cjs 的檔案類型不是 JavaScript，有些瀏覽器會拒絕執行，所以自己下載後標成正確的類型
+    const local = async (url, type) => URL.createObjectURL(new Blob([await (await cached(url)).arrayBuffer()], { type }));
     if (typeof importScripts === "function") {
-      root.exports = {}; importScripts(`${MP}/vision_bundle.cjs`); vision = root.exports;
+      const u = await local(`${MP}/vision_bundle.cjs`, "text/javascript"); root.exports = {}; importScripts(u); URL.revokeObjectURL(u); vision = root.exports;
     } else vision = await import(`${MP}/vision_bundle.mjs`);
     fileset = await vision.FilesetResolver.forVisionTasks(`${MP}/wasm`);
+    // 執行檔也存進快取，第二次開啟不必重新下載，離線也能用
+    try { fileset = { ...fileset, wasmLoaderPath: await local(fileset.wasmLoaderPath, "text/javascript"), wasmBinaryPath: await local(fileset.wasmBinaryPath, "application/wasm") }; } catch (e) { console.warn("改用網路上的執行檔", e); }
   }
   async function loadBase() {
     st.base = "loading"; emit();

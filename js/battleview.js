@@ -1,13 +1,13 @@
 // 對戰畫面：把 battle.js 的事件播放成動畫，並接收玩家操作
-import { createBattle, act, sendNext, think, cur, canSkill, elemMul, GRADES, EN_MAX } from "./battle.js?v=13";
-import { ELEMENTS, rarityById } from "./cardgen.js?v=13";
-import { monsterPx } from "./monsters.js?v=13";
-import { drawScene } from "./scene.js?v=13";
-import { elementIcon } from "./render.js?v=13";
-import { P, save } from "./player.js?v=13";
-import { track } from "./tasks.js?v=13";
-import { icon } from "./art.js?v=13";
-import { $, el, btn, ask, sleep, sfx, buzz } from "./ui.js?v=13";
+import { createBattle, act, sendNext, think, cur, canSkill, elemMul, GRADES, EN_MAX } from "./battle.js?v=14";
+import { ELEMENTS, rarityById } from "./cardgen.js?v=14";
+import { monsterPx } from "./monsters.js?v=14";
+import { drawScene } from "./scene.js?v=14";
+import { elementIcon } from "./render.js?v=14";
+import { P, save } from "./player.js?v=14";
+import { track } from "./tasks.js?v=14";
+import { icon } from "./art.js?v=14";
+import { $, el, btn, ask, sleep, sfx, buzz } from "./ui.js?v=14";
 
 export function elCanvas(e) { const c = document.createElement("canvas"); c.width = c.height = 8; elementIcon(c.getContext("2d"), e, 0, 0, 1); c.setAttribute("role", "img"); c.setAttribute("aria-label", ELEMENTS[e].zh); return c; }
 export const artSrc = c => c.px || (c.monster ? monsterPx(c.monster, { shiny: c.shiny }) : "");

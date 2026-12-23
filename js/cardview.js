@@ -1,15 +1,15 @@
 // 卡片畫面：翻牌、改答案、教 AI、對戰資訊、訓練、分享
-import { rarityById, speciesKey, STAT_RANGES } from "./cardgen.js?v=13";
-import { aiState } from "./ai.js?v=13";
-import { renderCard } from "./render.js?v=13";
-import { loadCards, updateCard, removeCard, cardById } from "./store.js?v=13";
-import { battleStats, power, skillOf, expNeed, maxLv, gainExp } from "./battle.js?v=13";
-import { SPECIES_CAT, RANK, grantSpecials, correct, searchSpecies } from "./collect.js?v=13";
-import { dexNoText } from "./dex.js?v=13";
-import { icon } from "./art.js?v=13";
-import { P, save, spend } from "./player.js?v=13";
-import { track } from "./tasks.js?v=13";
-import { $, el, btn, fill, toast, dialog, ask, sfx, buzz, emit, reduceMotion, pad } from "./ui.js?v=13";
+import { rarityById, speciesKey, STAT_RANGES } from "./cardgen.js?v=14";
+import { aiState } from "./ai.js?v=14";
+import { renderCard } from "./render.js?v=14";
+import { loadCards, updateCard, removeCard, cardById } from "./store.js?v=14";
+import { battleStats, power, skillOf, expNeed, maxLv, gainExp } from "./battle.js?v=14";
+import { SPECIES_CAT, RANK, grantSpecials, correct, searchSpecies } from "./collect.js?v=14";
+import { dexNoText } from "./dex.js?v=14";
+import { icon } from "./art.js?v=14";
+import { P, save, spend } from "./player.js?v=14";
+import { track } from "./tasks.js?v=14";
+import { $, el, btn, fill, toast, dialog, ask, sfx, buzz, emit, reduceMotion, pad } from "./ui.js?v=14";
 
 let current = null, queue = [], closeText = "返回", onClosed = null, flipTimer = 0;
 export const cardOpen = () => !$("cardView").classList.contains("hidden");

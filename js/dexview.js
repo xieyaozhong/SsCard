@@ -1,20 +1,20 @@
 // 圖鑑頁：我的卡片、編號圖鑑、特殊卡、怪獸
-import { RARITIES, CATS, rarityById, fuseCards, nextRarity, ELEMENTS } from "./cardgen.js?v=13";
-import { SPECIES_KEYS } from "./ai.js?v=13";
-import { SPECIALS, SPECIAL_KINDS, collectionStats, setProgress } from "./specials.js?v=13";
-import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText } from "./dex.js?v=13";
-import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=13";
-import { loadCards, addCard, removeCard, nextNo } from "./store.js?v=13";
-import { MONSTERS, BOSSES, FAMILIES, monsterPx } from "./monsters.js?v=13";
-import { habitat } from "./adventure.js?v=13";
-import { power } from "./battle.js?v=13";
-import { settings, saveSettings } from "./camera.js?v=13";
-import { groupBySpecies, byRank, SPECIES_CAT, CAT_TOTAL, grantSpecials, monsterCount } from "./collect.js?v=13";
-import { showCard, cardItem } from "./cardview.js?v=13";
-import { speciesKey } from "./cardgen.js?v=13";
-import { track } from "./tasks.js?v=13";
-import { P, save } from "./player.js?v=13";
-import { $, el, btn, toast, ask, newId, on, emit, pad, dialog } from "./ui.js?v=13";
+import { RARITIES, CATS, rarityById, fuseCards, nextRarity, ELEMENTS } from "./cardgen.js?v=14";
+import { SPECIES_KEYS } from "./ai.js?v=14";
+import { SPECIALS, SPECIAL_KINDS, collectionStats, setProgress } from "./specials.js?v=14";
+import { DEX_ORDER, DEX_CAT_ORDER, dexNo, dexNoText, entryName, enName, entryText } from "./dex.js?v=14";
+import { FACTS, WHERE, TIPS, difficulty, starText } from "./dexinfo.js?v=14";
+import { loadCards, addCard, removeCard, nextNo } from "./store.js?v=14";
+import { MONSTERS, BOSSES, FAMILIES, monsterPx } from "./monsters.js?v=14";
+import { habitat } from "./adventure.js?v=14";
+import { power } from "./battle.js?v=14";
+import { settings, saveSettings } from "./camera.js?v=14";
+import { groupBySpecies, byRank, SPECIES_CAT, CAT_TOTAL, grantSpecials, monsterCount } from "./collect.js?v=14";
+import { showCard, cardItem } from "./cardview.js?v=14";
+import { speciesKey } from "./cardgen.js?v=14";
+import { track } from "./tasks.js?v=14";
+import { P, save } from "./player.js?v=14";
+import { $, el, btn, toast, ask, newId, on, emit, pad, dialog } from "./ui.js?v=14";
 
 let spKind = "全部", dexSort = "new", dexTab = "cards", dexCat = "all", dexFilter = "all", dexQuery = "", openKey = null;
 const view = c => showCard(c, { text: "返回圖鑑", next: [], onClose: null });

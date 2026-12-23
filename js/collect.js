@@ -1,13 +1,13 @@
 // 收藏相關的共用邏輯：物種統計、給獎勵（特殊卡、怪獸卡、金幣）、教 AI 認識
-import { SPECIES_KEYS, categoryOf, zhName, enNameOf, canonIndex } from "./ai.js?v=13";
-import { RARITIES, CATS, speciesKey, relabel } from "./cardgen.js?v=13";
-import { checkSpecials, makeSpecialCard, collectionStats, setProgress } from "./specials.js?v=13";
-import { loadCards, addCard, updateCard, nextNo, loadTeach, addTeach, removeTeach } from "./store.js?v=13";
-import { monsterPx, makeMonsterCard, monsterById } from "./monsters.js?v=13";
-import { emblemPx } from "./art.js?v=13";
-import { loadImage } from "./render.js?v=13";
-import { P, save } from "./player.js?v=13";
-import { newId, emit } from "./ui.js?v=13";
+import { SPECIES_KEYS, categoryOf, zhName, enNameOf, canonIndex } from "./ai.js?v=14";
+import { RARITIES, CATS, speciesKey, relabel } from "./cardgen.js?v=14";
+import { checkSpecials, makeSpecialCard, collectionStats, setProgress } from "./specials.js?v=14";
+import { loadCards, addCard, updateCard, nextNo, loadTeach, addTeach, removeTeach } from "./store.js?v=14";
+import { monsterPx, makeMonsterCard, monsterById } from "./monsters.js?v=14";
+import { emblemPx } from "./art.js?v=14";
+import { loadImage } from "./render.js?v=14";
+import { P, save } from "./player.js?v=14";
+import { newId, emit } from "./ui.js?v=14";
 
 export const RANK = Object.fromEntries(RARITIES.map((r, i) => [r.id, i]));
 export const byRank = (a, b) => RANK[b.rarity] - RANK[a.rarity] || (b.lv || 1) - (a.lv || 1) || b.createdAt - a.createdAt;

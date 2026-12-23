@@ -1,5 +1,5 @@
 // 像素怪獸：用程式畫出 7 屬性 × 10 種族 × 3 階段 = 210 種，加上 10 隻頭目
-import { mulberry32, STAT_RANGES } from "./cardgen.js?v=13";
+import { mulberry32, STAT_RANGES } from "./cardgen.js?v=14";
 
 const N = 32;
 // 調色盤索引：0 透明 1 外框 2 身體暗 3 身體 4 身體亮 5 副色暗 6 副色亮 7 點綴 8 點綴亮 9 白 10 黑 11 嘴

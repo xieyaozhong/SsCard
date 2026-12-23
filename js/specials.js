@@ -1,8 +1,8 @@
 // 特殊卡：現象、色彩、時光、曆法、節日、紀念日、節氣、星座、生肖、日曆、成就、大師、怪獸、冒險、挑戰、工匠、組合
-import { STAT_RANGES, mulberry32, CATS, ELEMENTS, EDIBLE } from "./cardgen.js?v=13";
-import { SPECIES_KEYS, categoryOf, zhName, keyByZh, canonIndex } from "./ai.js?v=13";
-import { MORE, SETS2, expand, HOUSE_CATS } from "./specials2.js?v=13";
-import { likeKeys } from "./targets.js?v=13";
+import { STAT_RANGES, mulberry32, CATS, ELEMENTS, EDIBLE } from "./cardgen.js?v=14";
+import { SPECIES_KEYS, categoryOf, zhName, keyByZh, canonIndex } from "./ai.js?v=14";
+import { MORE, SETS2, expand, HOUSE_CATS } from "./specials2.js?v=14";
+import { likeKeys } from "./targets.js?v=14";
 
 const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
